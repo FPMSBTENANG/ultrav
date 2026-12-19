@@ -1,0 +1,32 @@
+# Ultrav
+
+Sediakan video HD untuk TikTok terus dalam browser. Resolusi 720p hingga 4K, frame rate sampai 120fps, codec H.264 atau HEVC. Semua proses berlaku dalam peranti pengguna (WebCodecs + Mediabunny), tiada server dan tiada had.
+
+## Deploy ke GitHub Pages
+1. Buat repo baru, contohnya `ultrav`.
+2. Upload semua fail dalam folder ini ke root repo.
+3. Pergi ke Settings → Pages → Source: `Deploy from a branch`, branch `main`, folder `/ (root)`.
+4. Tunggu 1–2 minit. App akan hidup di `https://<username>.github.io/ultrav/`.
+
+## PRO (log masuk Google + bayaran QR/bank)
+Ikut **SETUP.md** untuk hidupkan sistem akaun dan lesen PRO. Tanpa setup itu, app berjalan sebagai versi percuma tanpa had.
+
+## Fail
+- `index.html` — keseluruhan app (UI + enjin + akaun)
+- `config.js` — tetapan (URL API, Client ID, harga, bank, had percuma)
+- `gas/Code.gs` — backend Google Apps Script (lesen, bayaran, menu admin)
+- `smooth.js` + `models/` — enjin Smooth Motion AI (RIFE v4.6 dalam format ONNX)
+- `THIRD_PARTY.md` — lesen komponen pihak ketiga
+- `manifest.webmanifest`, `sw.js`, `icon-*.png`, `icon.svg` — PWA (boleh install ke home screen, jalan offline selepas lawatan pertama)
+
+## Nota teknikal
+- Enjin: [Mediabunny](https://mediabunny.dev) 1.66.4 dari jsDelivr (lesen MPL-2.0).
+- Browser yang disokong: Chrome/Edge 94+, Safari 17+ (termasuk iPhone). Firefox mungkin tiada encoder AAC/H.264.
+- Untuk tukar versi cache selepas update, naikkan `VERSION` dalam `sw.js`.
+
+## Smooth Motion AI (PRO)
+- Menjana bingkai baru di antara bingkai asal (30→60fps untuk 2×, 30→120fps untuk 4×) menggunakan model RIFE v4.6.
+- Berjalan dalam browser melalui onnxruntime-web: **WebGPU** (laju, perlukan GPU) atau WASM (perlahan, sebagai sandaran).
+- Model: `models/rife46.onnx` (untuk ≤1080p) dan `models/rife46-s05.onnx` (untuk 2K/4K). Kedua-dua fail ~21MB, masih bawah had upload web GitHub (25MB).
+- Kali pertama, pengguna akan muat turun lebih kurang 50MB (model + enjin). Selepas itu, fail disimpan dalam cache browser.
+- Tukar babak dikesan secara automatik. Pada babak yang bertukar, bingkai diulang supaya tiada bayang dua babak bercampur.

@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultrav</title>
+<meta name="claude:search" content="Ultrav is a browser tool that re-encodes a video so it stays sharp when uploaded to TikTok, choosing resolution up to 4K, frame rate up to 120fps and bitrate. You drop in a video, pick settings, watch a progress bar and download the finished MP4; everything runs on the device. Dark red-and-silver look, similar to an HD video converter or compressor app.">
+<meta name="description" content="Ultrav — sediakan video HD untuk TikTok terus dalam browser. 720p hingga 4K, sampai 120fps. Tiada had, tiada upload ke server.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0f'/%3E%3Cpath d='M12 14h10l10 26 10-26h10L36 52h-8z' fill='%23d9dde6'/%3E%3Cpath d='M29 30h6l-3 9z' fill='%23ff2b3d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0f;--panel:#12131a;--panel2:#191b24;--line:#272a36;--ink:#eef0f5;--mute:#9aa0b0;--red:#ff2b3d;--red2:#c8102e;--silver:linear-gradient(180deg,#ffffff 0%,#c9ced8 45%,#8a909e 100%);--blue:#3ad7ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);background:#0a0a0fcc;backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand b{font-family:Unbounded,sans-serif;font-weight:800;font-size:22px;letter-spacing:.02em;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .tag{margin-left:auto;color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#2bdc7a;box-shadow:0 0 10px #2bdc7a}
+.acct{display:flex;align-items:center;gap:10px}
+.acct .who{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;min-height:44px;cursor:pointer;font-weight:600;font-size:14px}
+.acct .who img,.acct .who .av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#2a2d3a;display:grid;place-items:center;font-weight:700}
+.badge{font-size:11px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:2px 6px;background:#2a2d3a;color:var(--mute)}
+.badge.pro{background:linear-gradient(180deg,#ff4252,#c8102e);color:#fff}
+.btn.sm{min-height:44px;padding:0 16px;font-size:14px}
+@media(max-width:640px){.top .tag{display:none}.acct{margin-left:auto}.acct .who .nm{display:none}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#">
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="sv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced8"/><stop offset="1" stop-color="#7d8392"/></linearGradient></defs>
+      <rect width="64" height="64" rx="14" fill="#15161e"/>
+      <path d="M10 13h11l11 28 11-28h11L37 53h-10z" fill="url(#sv)"/>
+      <path d="M28.5 29h7L32 40z" fill="#ff2b3d"/>
+    </svg>
+    <b>ULTRAV</b>
+  </a>
+  <span class="tag"><span class="dot"></span><span>Proses dalam peranti</span></span>
+  <div class="acct" id="acct" hidden></div>
+</div></header>
+
+<style>
+.hero{position:relative;padding:40px 0 56px;background:radial-gradient(900px 420px at 85% -10%,#ff2b3d33,transparent 60%),radial-gradient(700px 380px at 0% 110%,#3ad7ff14,transparent 60%)}
+.hero .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:start}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+.hero h1 span{background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:var(--mute);font-size:17px;max-width:46ch;margin:18px 0 24px}
+.specs{display:flex;flex-wrap:wrap;gap:8px}
+.specs span{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.specs span em{font-style:normal;color:var(--red)}
+@media(max-width:900px){.hero .grid{grid-template-columns:minmax(0,1fr)}.hero{padding-top:28px}}
+</style>
+<section class="hero"><div class="wrap grid">
+  <div>
+    <h1>Video kau.<br><span>Tajam di TikTok.</span></h1>
+    <p class="lead">Ultrav encode semula video kau ikut format yang TikTok suka: resolusi tinggi, bitrate padu, dan keyframe kemas. Semuanya diproses dalam peranti kau sendiri. Takde upload ke server.</p>
+    <div class="specs">
+      <span><em>720p</em> hingga <em>4K</em></span>
+      <span>Sampai <em>120fps</em></span>
+      <span>H.264 / HEVC</span>
+      <span><em>Smooth Motion</em> AI</span>
+      <span>Mula <em>percuma</em></span>
+    </div>
+  </div>
+
+<style>
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 30px 80px -30px #ff2b3d40,0 0 0 1px #ffffff08 inset}
+.drop{display:grid;place-items:center;text-align:center;gap:10px;border:2px dashed #3a3e4d;border-radius:16px;padding:40px 18px;cursor:pointer;transition:border-color .2s,background .2s;background:#0e0f15}
+.drop:hover,.drop.over{border-color:var(--red);background:#ff2b3d0d}
+.drop svg{opacity:.9}
+.drop strong{font-family:Unbounded,sans-serif;font-size:19px}
+.drop small{color:var(--mute);font-size:14px}
+.btn{appearance:none;border:0;border-radius:12px;min-height:48px;padding:0 20px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.red{background:linear-gradient(180deg,#ff4252,#d2142a);color:#fff;box-shadow:0 8px 24px -8px #ff2b3d}
+.btn.red:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.file{display:flex;gap:14px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.file video{width:72px;height:96px;object-fit:cover;border-radius:10px;background:#000;flex:none}
+.file .meta{flex:1}
+.file .name{font-weight:700;overflow-wrap:anywhere}
+.file .facts{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.file button{flex:none}
+.opts{display:grid;gap:16px;margin:18px 0}
+.opt label.t{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border-radius:11px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:15px}
+.chips label small{color:var(--mute);font-weight:500;margin-left:6px;font-size:13px}
+.chips input:checked+label{border-color:var(--red);background:#ff2b3d1f;box-shadow:0 0 0 1px var(--red) inset}
+.chips input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
+.chips input:disabled+label{opacity:.4;cursor:not-allowed}
+.summary{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);background:#0e0f15;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.summary b{color:var(--ink)}
+.note{font-size:14px;color:#ffc46b;margin-top:8px}
+.note:empty{display:none}
+.go{display:flex;gap:10px;margin-top:16px}
+.go .btn{flex:1}
+.prog{margin-top:4px}
+.bar{height:14px;border-radius:999px;background:#0e0f15;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8102e,#ff2b3d 60%,#ff8a95);box-shadow:0 0 16px #ff2b3d;transition:width .25s}
+.pnums{display:flex;justify-content:space-between;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.pnums b{font-family:Unbounded,sans-serif;font-size:26px;color:var(--ink)}
+.done video{width:100%;max-height:420px;border-radius:14px;background:#000;display:block}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.cmp div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.cmp div b{display:block;color:var(--ink);font-size:15px}
+.cmp div.after{border-color:#ff2b3d80}
+.chips label.locked{opacity:.55}
+.chips label.locked::after{content:"PRO";margin-left:8px;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:5px;padding:2px 5px;background:linear-gradient(180deg,#ff4252,#c8102e);color:#fff}
+.quota{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
+.quota .meter{flex:1 1 120px;height:6px;border-radius:99px;background:#0e0f15;border:1px solid var(--line);overflow:hidden}
+.quota .meter i{display:block;height:100%;background:var(--red)}
+.link{background:none;border:0;color:var(--red);font-weight:700;cursor:pointer;padding:8px 0;min-height:44px}
+.err{background:#ff2b3d14;border:1px solid #ff2b3d66;color:#ffd0d4;border-radius:12px;padding:12px 14px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+  <div class="tool" id="tool">
+    <div id="stLoading" class="summary">Memuatkan enjin video…</div>
+
+    <div id="stPick" hidden>
+      <label class="drop" id="drop" for="fileIn">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#ff2b3d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <strong>Pilih atau seret video</strong>
+        <small id="dropSmall">MP4, MOV, WebM · saiz tiada had</small>
+      </label>
+      <input id="fileIn" type="file" accept="video/*,.mov,.mkv" hidden>
+    </div>
+
+    <div id="stSetup" hidden>
+      <div class="file">
+        <video id="thumb" muted playsinline preload="metadata"></video>
+        <div class="meta">
+          <div class="name" id="fName"></div>
+          <div class="facts" id="fFacts"></div>
+        </div>
+        <button class="btn ghost" id="btnChange" type="button">Tukar</button>
+      </div>
+
+      <div class="opts">
+        <div class="opt"><label class="t">Resolusi</label>
+          <div class="chips" id="cRes">
+            <input type="radio" name="res" id="r720" value="720"><label for="r720">720p</label>
+            <input type="radio" name="res" id="r1080" value="1080" checked><label for="r1080">1080p<small>disyorkan</small></label>
+            <input type="radio" name="res" id="r1440" value="1440"><label for="r1440">2K</label>
+            <input type="radio" name="res" id="r2160" value="2160"><label for="r2160">4K</label>
+          </div>
+        </div>
+        <div class="opt"><label class="t">Bingkai</label>
+          <div class="chips" id="cFit">
+            <input type="radio" name="fit" id="fAsal" value="asal" checked><label for="fAsal">Ikut asal</label>
+            <input type="radio" name="fit" id="fCover" value="cover"><label for="fCover">9:16 penuh<small>crop</small></label>
+            <input type="radio" name="fit" id="fContain" value="contain"><label for="fContain">9:16 muat<small>bar hitam</small></label>
+          </div>
+        </div>
+        <div class="opt"><label class="t">Frame rate</label>
+          <div class="chips" id="cFps">
+            <input type="radio" name="fps" id="pAsal" value="0" checked><label for="pAsal">Ikut asal</label>
+            <input type="radio" name="fps" id="p30" value="30"><label for="p30">30fps</label>
+            <input type="radio" name="fps" id="p60" value="60"><label for="p60">60fps</label>
+            <input type="radio" name="fps" id="p120" value="120"><label for="p120">120fps</label>
+          </div>
+        </div>
+        <div class="opt"><label class="t">Smooth Motion (AI)</label>
+          <div class="chips" id="cSmooth">
+            <input type="radio" name="smooth" id="s0" value="0" checked><label for="s0">Mati</label>
+            <input type="radio" name="smooth" id="s2" value="2"><label for="s2">2× licin<small>cth 30→60fps</small></label>
+            <input type="radio" name="smooth" id="s4" value="4"><label for="s4">4×<small>eksperimen</small></label>
+          </div>
+        </div>
+        <div class="opt"><label class="t">Kualiti</label>
+          <div class="chips" id="cQ">
+            <input type="radio" name="q" id="qHi" value="1"><label for="qHi">Tinggi</label>
+            <input type="radio" name="q" id="qUl" value="1.6" checked><label for="qUl">Ultra</label>
+            <input type="radio" name="q" id="qMx" value="2.6"><label for="qMx">Maksimum</label>
+          </div>
+        </div>
+        <div class="opt"><label class="t">Codec</label>
+          <div class="chips" id="cCodec">
+            <input type="radio" name="codec" id="kAvc" value="avc" checked><label for="kAvc">H.264<small>paling serasi</small></label>
+            <input type="radio" name="codec" id="kHevc" value="hevc"><label for="kHevc">HEVC<small>fail lebih kecil</small></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary" id="sum"></div>
+      <div class="note" id="note"></div>
+      <div class="quota" id="quota" hidden></div>
+      <div class="go"><button class="btn red" id="btnGo" type="button">Proses sekarang</button></div>
+    </div>
+
+    <div id="stRun" hidden>
+      <div class="file" style="margin-bottom:16px">
+        <div class="meta"><div class="name" id="rName"></div><div class="facts" id="rTarget"></div></div>
+      </div>
+      <div class="prog">
+        <div class="bar"><i id="barI"></i></div>
+        <div class="pnums"><b id="pPct">0%</b><span id="pEta">Bersedia…</span></div>
+      </div>
+      <div class="go"><button class="btn ghost" id="btnCancel" type="button">Batal</button></div>
+    </div>
+
+    <div id="stDone" class="done" hidden>
+      <video id="outVid" controls playsinline></video>
+      <div class="cmp">
+        <div><b>Asal</b><span id="cmpA"></span></div>
+        <div class="after"><b>Ultrav</b><span id="cmpB"></span></div>
+      </div>
+      <div class="note" id="dlNote"></div>
+      <div class="go">
+        <button class="btn red" id="btnDl" type="button">Muat turun MP4</button>
+        <button class="btn ghost" id="btnAgain" type="button">Video lain</button>
+      </div>
+    </div>
+
+    <div id="stErr" hidden>
+      <div class="err" id="errMsg"></div>
+      <div class="go"><button class="btn ghost" id="btnErrBack" type="button">Cuba semula</button></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.how{padding:56px 0;border-top:1px solid var(--line);background:#0d0e14}
+.how h2{font-size:clamp(24px,3vw,32px);margin-bottom:24px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.steps b{font-family:Unbounded,sans-serif;font-size:40px;color:var(--red);line-height:1}
+.steps h3{font-size:17px;margin:12px 0 6px}
+.steps p{margin:0;color:var(--mute);font-size:15px}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:40px}
+.tips div{border-left:3px solid var(--red);padding:4px 0 4px 16px}
+.tips h3{font-size:16px;margin-bottom:6px}
+.tips p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:760px){.steps,.tips{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="how"><div class="wrap">
+  <h2>Tiga langkah, terus HD</h2>
+  <div class="steps">
+    <div><b>1</b><h3>Masukkan video</h3><p>Pilih fail dari galeri atau komputer. Video tak dihantar ke mana-mana, semuanya kekal dalam peranti kau.</p></div>
+    <div><b>2</b><h3>Pilih tetapan</h3><p>1080p dengan kualiti Ultra dah cukup untuk kebanyakan video. Pilih 4K atau 60fps kalau sumber kau memang setinggi itu.</p></div>
+    <div><b>3</b><h3>Upload ke TikTok</h3><p>Muat turun fail MP4 yang siap, kemudian upload terus ke TikTok.</p></div>
+  </div>
+  <div class="tips">
+    <div><h3>Hidupkan upload kualiti tinggi</h3><p>Sebelum tekan Post, buka "More options" dan hidupkan "Allow high-quality uploads" (atau "Upload HD"). Upload guna Wi-Fi, dan matikan Data Saver bila menyemak hasil.</p></div>
+    <div><h3>Jangan upscale berlebihan</h3><p>Video 720p yang dinaikkan ke 4K tak akan bertambah detail. Untuk sumber rendah, pilih 1080p dengan kualiti Maksimum.</p></div>
+    <div><h3>2K & 4K melalui TikTok Studio</h3><p>TikTok Studio di komputer terima fail 2K dan 4K. Resolusi yang penonton nampak tetap ditentukan oleh TikTok mengikut peranti dan sambungan mereka.</p></div>
+    <div><h3>Guna Chrome atau Safari terkini</h3><p>Ultrav menggunakan encoder video terbina dalam browser. Video 4K panjang perlukan RAM yang banyak, jadi komputer lebih sesuai untuk fail besar.</p></div>
+  </div>
+</div></section>
+
+<style>
+.price{padding:56px 0;border-top:1px solid var(--line)}
+.price h2{font-size:clamp(24px,3vw,32px);margin-bottom:24px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:880px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.plan.pro{border-color:#ff2b3d99;box-shadow:0 20px 60px -30px #ff2b3d}
+.plan h3{font-size:18px;display:flex;align-items:center;gap:8px}
+.plan .amt{font-family:Unbounded,sans-serif;font-size:36px;font-weight:800;line-height:1}
+.plan .amt small{display:block;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);margin-top:8px}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1}
+.plan li{padding-left:24px;position:relative;font-size:15px}
+.plan li::before{content:"";position:absolute;left:2px;top:7px;width:12px;height:7px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg)}
+@media(max-width:700px){.plans{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="price" id="harga" hidden><div class="wrap">
+  <h2>Pilih pelan kau</h2>
+  <div class="plans">
+    <div class="plan"><h3>Percuma</h3><div class="amt">RM0<small>Tak perlu log masuk</small></div><ul id="freeList"></ul><button class="btn ghost" type="button" id="btnTryFree">Cuba sekarang</button></div>
+    <div class="plan pro"><h3>PRO <span class="badge pro">TERBAIK</span></h3><div class="amt" id="proAmt"><small></small></div><ul id="proList"></ul><button class="btn red" type="button" id="btnBuy">Naik taraf PRO</button></div>
+  </div>
+</div></section>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dh h3{font-size:18px}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:20px;line-height:1}
+.db{padding:20px;display:grid;gap:16px}
+.db p{margin:0;color:var(--mute);font-size:15px}
+.why{background:#ff2b3d14;border:1px solid #ff2b3d55;border-radius:12px;padding:10px 14px;font-size:14px}
+.why:empty{display:none}
+.perks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.perks span{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
+.gbtn{display:flex;justify-content:center;min-height:44px}
+.step{display:grid;gap:10px}
+.step h4{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.step h4 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px}
+.tabs{display:flex;gap:6px;background:#0e0f15;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--panel2);color:var(--ink)}
+.qr{display:grid;place-items:center;background:#fff;border-radius:14px;padding:14px;min-height:220px}
+.qr img{width:100%;max-width:240px;height:auto;display:block}
+.qr .miss{color:#333;font-size:14px;text-align:center}
+.kv{display:grid;gap:8px}
+.kv div{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;font-size:14px}
+.kv div span{color:var(--mute)}
+.kv div b{font-size:15px;overflow-wrap:anywhere}
+.cp{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#0e0f15;font-size:13px;font-weight:700;cursor:pointer;flex:none}
+.amtbig{font-family:Unbounded,sans-serif;font-size:28px;font-weight:800}
+.upl{display:flex;align-items:center;gap:10px;border:2px dashed #3a3e4d;border-radius:12px;padding:12px;cursor:pointer;min-height:56px;font-size:14px}
+.upl:hover{border-color:var(--red)}
+textarea{width:100%;min-height:70px;background:#0e0f15;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;resize:vertical}
+.big{text-align:center;display:grid;gap:12px;justify-items:center;padding:8px 0}
+.big .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--panel2);border:1px solid var(--line)}
+.lic{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:700;letter-spacing:.06em;background:#0e0f15;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.msg{font-size:14px;color:#ffc46b}
+.msg:empty{display:none}
+.prof{display:flex;align-items:center;gap:12px}
+.prof img,.prof .av{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#2a2d3a;display:grid;place-items:center;font-weight:700;font-size:20px}
+.prof .em{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1}
+</style>
+<dialog id="dlgPro">
+  <div class="dh"><h3 id="proTitle">Ultrav PRO</h3><button class="x" type="button" data-close aria-label="Tutup">×</button></div>
+  <div class="db">
+    <div class="why" id="proWhy"></div>
+
+    <div id="vLogin" class="step">
+      <div class="perks" id="perks"></div>
+      <p>Log masuk dengan akaun Google dulu. PRO akan diikat pada akaun tu, jadi kau boleh guna di <span class="maxdev"></span> peranti.</p>
+      <div class="gbtn" id="gBtnPro"></div>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+
+    <div id="vPay" hidden>
+      <div class="step">
+        <h4><b>1</b>Bayar <span class="amtbig pricetxt"></span></h4>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tabQr" aria-selected="true">QR DuitNow</button>
+          <button type="button" role="tab" id="tabBank" aria-selected="false">Pindahan bank</button>
+        </div>
+        <div class="qr" id="paneQr"><img id="qrImg" alt="Kod QR DuitNow untuk bayaran"><div class="miss" id="qrMiss" hidden>QR belum dipasang. Guna pindahan bank.</div></div>
+        <div class="kv" id="paneBank" hidden>
+          <div><span>Bank</span><b id="bkName"></b></div>
+          <div><span>Nama</span><b id="bkHolder"></b></div>
+          <div><span>No. akaun</span><b id="bkAcc"></b><button class="cp" type="button" data-copy="bkAcc">Salin</button></div>
+        </div>
+        <div class="kv"><div><span>Rujukan</span><b id="payRef"></b><button class="cp" type="button" data-copy="payRef">Salin</button></div></div>
+        <p>Masukkan kod rujukan dalam ruangan rujukan atau catatan semasa membuat bayaran supaya mudah disemak.</p>
+      </div>
+      <div class="step" style="margin-top:16px">
+        <h4><b>2</b>Upload resit</h4>
+        <label class="upl" for="rcptIn"><span id="rcptName">Pilih tangkapan skrin atau PDF resit</span></label>
+        <input type="file" id="rcptIn" accept="image/*,application/pdf" hidden>
+        <textarea id="rcptNote" placeholder="Catatan (pilihan), contohnya nama pembayar jika lain"></textarea>
+        <div class="msg" id="payMsg"></div>
+        <button class="btn red" type="button" id="btnSend" disabled>Hantar resit</button>
+        <p id="supportTxt"></p>
+      </div>
+    </div>
+
+    <div id="vPending" class="big" hidden>
+      <div class="ic">⏳</div>
+      <h3>Resit sedang disemak</h3>
+      <p>Kami akan sahkan bayaran kau secepat mungkin. Kau akan terima emel bila PRO aktif.</p>
+      <p id="pendId"></p>
+      <button class="btn ghost" type="button" data-refresh>Semak status</button>
+    </div>
+
+    <div id="vDone" class="big" hidden>
+      <div class="ic">⚡</div>
+      <h3>Kau dah PRO</h3>
+      <p>Semua had dibuka: 2K/4K, Smooth Motion AI, HEVC, saiz fail dan video tanpa had.</p>
+      <div class="lic" id="licTxt"></div>
+      <button class="btn red" type="button" data-close>Teruskan</button>
+    </div>
+
+    <div id="vDevice" class="big" hidden>
+      <div class="ic">📱</div>
+      <h3>Had peranti penuh</h3>
+      <p>Akaun PRO kau dah digunakan di <span class="maxdev"></span> peranti lain. Hubungi admin untuk lepaskan peranti lama.</p>
+      <p class="supportTxt2"></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgAcct">
+  <div class="dh"><h3>Akaun</h3><button class="x" type="button" data-close aria-label="Tutup">×</button></div>
+  <div class="db">
+    <div class="prof"><span id="acAv"></span><div><div id="acName" style="font-weight:700"></div><div class="em" id="acEmail"></div></div></div>
+    <div class="kv">
+      <div><span>Pelan</span><b id="acPlan"></b></div>
+      <div id="acLicRow"><span>Kod lesen</span><b id="acLic"></b></div>
+      <div><span>Peranti</span><b id="acDev"></b></div>
+      <div id="acPayRow"><span>Bayaran</span><b id="acPay"></b></div>
+    </div>
+    <div class="msg" id="acMsg"></div>
+    <div class="row">
+      <button class="btn red" type="button" id="acUpgrade">Naik taraf PRO</button>
+      <button class="btn ghost" type="button" data-refresh>Semak status</button>
+    </div>
+    <button class="btn ghost" type="button" id="acLogout">Log keluar</button>
+  </div>
+</dialog>
+
+<style>
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+</style>
+<footer><div class="wrap"><span>© 2026 Ultrav</span><span>Diproses 100% dalam peranti · tiada data dihantar</span></div></footer>
+
+<script type="module">
+{
+const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.4/dist/bundles/mediabunny.min.mjs';
+const $ = id => document.getElementById(id);
+const states = ['stLoading','stPick','stSetup','stRun','stDone','stErr'];
+const show = s => states.forEach(x => $(x).hidden = x !== s);
+
+let MB = null, file = null, info = null, conv = null, outBlob = null, outName = '', outUrl = '', thumbUrl = '';
+const dlPromise = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+
+const fmtBytes = b => b >= 1e9 ? (b/1e9).toFixed(2)+' GB' : b >= 1e6 ? (b/1e6).toFixed(1)+' MB' : Math.max(1, Math.round(b/1e3))+' KB';
+const fmtTime = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s/60), r = s%60; return m ? `${m}m ${r}s` : `${r}s`; };
+const even = n => Math.max(2, Math.round(n/2)*2);
+const val = name => document.querySelector(`input[name=${name}]:checked`).value;
+const codecName = c => ({avc:'H.264',hevc:'HEVC',vp9:'VP9',av1:'AV1',vp8:'VP8',aac:'AAC',opus:'Opus',mp3:'MP3'}[c] || (c ? String(c).toUpperCase() : '—'));
+
+// ---------- Konfigurasi & pelan ----------
+const CFG = window.ULTRAV_CONFIG || {};
+const ACC = !!(CFG.API_URL && CFG.GOOGLE_CLIENT_ID);           // sistem akaun hidup?
+const CFG_FREE = Object.assign({ perDay: 2, maxMB: 200, maxRes: 1080, maxFps: 60, hevc: false }, CFG.FREE || {});
+let session = null, user = null;
+try { session = localStorage.getItem('ultrav.session'); user = JSON.parse(localStorage.getItem('ultrav.user') || 'null'); } catch {}
+function isPro() { return !ACC || !!(user && user.plan === 'PRO'); }
+
+// Remember settings for this viewer
+const KEY = 'ultrav.settings.v1';
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || '{}');
+  for (const [k, v] of Object.entries(s)) { const el = document.querySelector(`input[name=${k}][value="${v}"]`); if (el && !el.disabled) el.checked = true; }
+} catch {}
+const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify({res:val('res'),fit:val('fit'),fps:val('fps'),q:val('q'),codec:val('codec')})); } catch {} };
+
+async function boot() {
+  try {
+    MB = await import(MB_URL);
+  } catch (e) {
+    return fail('Enjin video gagal dimuatkan. Semak sambungan internet kau, kemudian muat semula halaman.');
+  }
+  if (typeof VideoEncoder === 'undefined') {
+    return fail('Browser ni tak menyokong encoder video. Guna Chrome, Edge atau Safari versi terkini.');
+  }
+  try { if (!(await MB.canEncodeVideo('hevc'))) $('kHevc').disabled = true; } catch { $('kHevc').disabled = true; }
+  if ($('kHevc').disabled && $('kHevc').checked) $('kAvc').checked = true;
+  show('stPick');
+}
+
+function fail(msg) { $('errMsg').textContent = msg; show('stErr'); }
+
+// File pick / drag
+$('fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); e.target.value = ''; });
+const drop = $('drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if ($('stPick').hidden) return; const f = e.dataTransfer?.files[0]; if (f) load(f); });
+
+async function load(f) {
+  file = f;
+  try {
+    const input = new MB.Input({ source: new MB.BlobSource(f), formats: MB.ALL_FORMATS });
+    const vt = await input.getPrimaryVideoTrack();
+    if (!vt) return fail('Fail ni takde trek video. Cuba fail lain.');
+    const at = await input.getPrimaryAudioTrack();
+    const dur = await input.computeDuration();
+    let fps = 0;
+    try { const st = await vt.computePacketStats(120); fps = st.averagePacketRate; } catch {}
+    info = { w: vt.displayWidth, h: vt.displayHeight, fps, dur, vcodec: vt.codec, acodec: at ? at.codec : null, size: f.size };
+    input.dispose?.();
+  } catch (e) {
+    return fail('Format video ni tak dapat dibaca. Cuba MP4 atau MOV.');
+  }
+  if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+  thumbUrl = URL.createObjectURL(f);
+  const tv = $('thumb'); tv.src = thumbUrl + '#t=0.5';
+  $('fName').textContent = f.name;
+  const facts = [`${info.w}×${info.h}`, info.fps ? `${Math.round(info.fps)}fps` : null, fmtTime(info.dur), fmtBytes(info.size), codecName(info.vcodec)].filter(Boolean);
+  $('fFacts').replaceChildren(...facts.map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+  update();
+  show('stSetup');
+}
+
+function plan() {
+  const S = +val('res'), fit = val('fit'), fpsSel = +val('fps'), qf = +val('q'), codec = val('codec');
+  let W, H;
+  if (fit === 'asal') {
+    const k = S / Math.min(info.w, info.h);
+    W = even(info.w * k); H = even(info.h * k);
+  } else { W = S; H = even(S * 16 / 9); }
+  const smooth = +val('smooth');
+  let fpsOut = fpsSel || null;
+  if (!isPro() && !fpsSel && info.fps > CFG_FREE.maxFps + 1) fpsOut = CFG_FREE.maxFps;
+  if (smooth) fpsOut = null;                       // kadar bingkai ditentukan oleh AI
+  const fps = smooth ? (info.fps || 30) * smooth : (fpsOut || info.fps || 30);
+  const pixels = W * H;
+  const fpsK = fps <= 31 ? 1 : fps <= 61 ? 1.5 : 2.2;
+  let br = 12e6 * Math.pow(pixels / (1080 * 1920), 0.95) * fpsK * qf * (codec === 'hevc' ? 0.7 : 1);
+  br = Math.min(br, 80e6);
+  br = Math.round(br / 1e5) * 1e5;
+  const estSize = br / 8 * info.dur + 24000 * info.dur;
+  return { W, H, fit: fit === 'asal' ? 'fill' : fit, fps: fpsOut, fpsShown: fps, br, codec, estSize, smooth };
+}
+
+function update() {
+  if (!info) return;
+  const p = plan();
+  const sum = $('sum');
+  sum.innerHTML = '';
+  [['Output', `${p.W}×${p.H}`], ['FPS', `${Math.round(p.fpsShown)}`], ['Bitrate', `${(p.br/1e6).toFixed(1)} Mbps`], ['Anggaran saiz', `~${fmtBytes(p.estSize)}`]]
+    .forEach(([k, v]) => { const s = document.createElement('span'); s.append(k + ' '); const b = document.createElement('b'); b.textContent = v; s.append(b); sum.append(s); });
+  const notes = [];
+  if (Math.min(info.w, info.h) < +val('res') * 0.95) notes.push(`Sumber cuma ${Math.min(info.w, info.h)}p. Upscale takkan tambah detail, tapi bitrate yang lebih tinggi masih membantu.`);
+  const sm = +val('smooth');
+  document.querySelectorAll('#cFps label').forEach(l => l.style.opacity = sm ? '.4' : '');
+  if (sm) notes.push(`Smooth Motion: ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps. Bingkai baru dijana oleh AI, jadi proses lebih lama. Komputer dengan GPU sangat disyorkan. Kali pertama, enjin AI (~50MB) akan dimuat turun dan disimpan.${sm === 4 ? ' Mod 4× masih eksperimen: gerakan laju mungkin ada sedikit herotan.' : ''}`);
+  else if (+val('fps') && info.fps && +val('fps') > info.fps * 1.1) notes.push(`Sumber ${Math.round(info.fps)}fps. Kalau dinaikkan ke ${val('fps')}fps tanpa Smooth Motion, bingkai cuma diulang dan gerakan tak jadi lebih licin.`);
+  if (+val('res') >= 1440) notes.push('Untuk 2K/4K, upload melalui TikTok Studio di komputer. Resolusi yang penonton nampak tetap ditentukan oleh TikTok.');
+  if (!isPro() && file && file.size > CFG_FREE.maxMB * 1e6) notes.push(`Fail ni ${fmtBytes(file.size)}. Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail.`);
+  if (p.estSize > 1.5e9) notes.push('Fail output besar. Pastikan peranti kau ada RAM yang cukup, dan komputer lebih sesuai.');
+  if (!isPro() && !+val('fps') && info.fps > CFG_FREE.maxFps + 1) notes.push(`Pelan percuma dihadkan ${CFG_FREE.maxFps}fps. PRO boleh sampai 120fps.`);
+  $('note').textContent = notes.join(' ');
+  renderQuota();
+  saveSettings();
+}
+document.querySelectorAll('.chips input').forEach(i => i.addEventListener('change', update));
+
+$('btnChange').addEventListener('click', () => { info = null; show('stPick'); $('fileIn').click(); });
+$('btnErrBack').addEventListener('click', () => show(MB ? 'stPick' : 'stLoading') || (!MB && boot()));
+$('btnAgain').addEventListener('click', () => { if (outUrl) URL.revokeObjectURL(outUrl); outUrl = ''; outBlob = null; $('outVid').removeAttribute('src'); show('stPick'); });
+
+$('btnGo').addEventListener('click', run);
+async function run() {
+  if (!isPro() && quotaUsed() >= CFG_FREE.perDay) return openPro('quota');
+  if (!isPro() && file.size > CFG_FREE.maxMB * 1e6) return openPro('size');
+  enforceLocks();
+  const p = plan();
+  $('rName').textContent = file.name;
+  delete $('rTarget').dataset.ai;
+  $('rTarget').textContent = `→ ${p.W}×${p.H} · ${Math.round(p.fpsShown)}fps · ${codecName(p.codec)} · ${(p.br/1e6).toFixed(1)} Mbps`;
+  $('barI').style.width = '0%'; $('pPct').textContent = '0%'; $('pEta').textContent = 'Bersedia…';
+  show('stRun');
+  try {
+    let ok = false;
+    try { ok = await MB.canEncodeVideo(p.codec, { width: p.W, height: p.H, quality: new MB.Quality({ bitrate: p.br }) }); } catch {}
+    if (!ok) return fail(`Peranti ni tak dapat encode ${codecName(p.codec)} pada ${p.W}×${p.H}. Cuba resolusi lebih rendah atau tukar ke H.264.`);
+
+    const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS });
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+    const video = { codec: p.codec, width: p.W, height: p.H, fit: p.fit, quality: new MB.Quality({ bitrate: p.br }), keyFrameInterval: 2, forceTranscode: true };
+    if (p.fps) video.frameRate = p.fps;
+
+    // ---- Smooth Motion (AI) ----
+    let aiLabel = '';
+    if (p.smooth) {
+      const big = Math.max(p.W, p.H) > 2000;                     // 2K/4K guna model separuh skala (lebih laju)
+      const base = (CFG.MODEL_BASE || 'models/').replace(/\/?$/, '/');
+      const modelUrl = new URL(base + (big ? 'rife46-s05.onnx' : 'rife46.onnx'), location.href).href;
+      const setStat = t => $('pEta').textContent = t;
+      let S;
+      try {
+        S = await import(new URL('smooth.js', location.href).href);
+        const r = await S.prepare(modelUrl, setStat);
+        aiLabel = r.backend === 'webgpu' ? 'AI · GPU' : 'AI · CPU (perlahan)';
+      } catch (e) {
+        console.error(e);
+        return fail('Enjin Smooth Motion gagal dimuatkan: ' + (e.message || e) + '. Cuba Chrome/Edge terkini di komputer.');
+      }
+      let lastStat = 0;
+      video.process = S.createInterpolator({
+        MB, modelUrl, factor: p.smooth, width: p.W, height: p.H, pad: big ? 64 : 32,
+        onFrame: st => { const now = performance.now(); if (now - lastStat > 500 && st.ai) { lastStat = now; $('rTarget').dataset.ai = `${aiLabel} · ${Math.round(st.ms / st.ai)}ms/bingkai`; } }
+      });
+      video.processedWidth = p.W; video.processedHeight = p.H;
+      $('rTarget').textContent += ` · Smooth ${p.smooth}× (${aiLabel})`;
+    }
+
+    conv = await MB.Conversion.init({ input, output, video, audio: { codec: 'aac' } });
+    if (!conv.isValid) return fail('Video ni tak dapat diproses dengan tetapan ini. Cuba H.264 dengan resolusi 1080p.');
+    const audioLost = conv.discardedTracks.some(d => d.track.type === 'audio');
+
+    const t0 = performance.now();
+    conv.onProgress = pr => {
+      const pct = Math.min(100, pr * 100);
+      $('barI').style.width = pct.toFixed(1) + '%';
+      $('pPct').textContent = Math.floor(pct) + '%';
+      const el = (performance.now() - t0) / 1000;
+      const extra = $('rTarget').dataset.ai ? ' · ' + $('rTarget').dataset.ai : '';
+      if (pr > 0.02) $('pEta').textContent = `Baki ~${fmtTime(el / pr * (1 - pr))}${extra}`;
+      else $('pEta').textContent = 'Memproses…' + extra;
+    };
+    await conv.execute();
+    const secs = (performance.now() - t0) / 1000;
+    input.dispose?.();
+    conv = null;
+
+    outBlob = new Blob([output.target.buffer], { type: 'video/mp4' });
+    outName = 'ULTRAV_' + file.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 80) + `_${p.H > p.W ? p.W : p.H}p${p.smooth ? '_' + Math.round(p.fpsShown) + 'fps' : ''}.mp4`;
+    if (outUrl) URL.revokeObjectURL(outUrl);
+    outUrl = URL.createObjectURL(outBlob);
+    $('outVid').src = outUrl;
+    $('cmpA').textContent = `${info.w}×${info.h} · ${info.fps ? Math.round(info.fps) + 'fps · ' : ''}${fmtBytes(info.size)}`;
+    $('cmpB').textContent = `${p.W}×${p.H} · ${Math.round(p.fpsShown)}fps · ${fmtBytes(outBlob.size)} · siap dalam ${fmtTime(secs)}`;
+    $('dlNote').textContent = audioLost ? 'Audio tak dapat diproses dalam browser ni, jadi output tiada bunyi. Cuba Chrome atau Safari.' : '';
+    if (!isPro()) quotaAdd();
+    show('stDone');
+  } catch (e) {
+    conv = null;
+    if (e && e.name === 'ConversionCanceledError') { show('stSetup'); return; }
+    console.error(e);
+    fail('Proses gagal: ' + (e && e.message ? e.message : 'ralat tak diketahui') + '. Cuba resolusi lebih rendah atau H.264.');
+  }
+}
+
+$('btnCancel').addEventListener('click', async () => { if (conv) { try { await conv.cancel(); } catch {} } });
+
+$('btnDl').addEventListener('click', async () => {
+  if (!outBlob) return;
+  const dl = await dlPromise;
+  if (dl) {
+    try { await dl.save({ filename: outName, data: outBlob }); $('dlNote').textContent = 'Fail disimpan. Terus upload ke TikTok.'; return; }
+    catch (e) {
+      if (e && e.code === 'declined') return;
+      if (e && e.code === 'rate_limited') { $('dlNote').textContent = 'Tunggu sekejap, kemudian tekan semula.'; return; }
+      if (e && e.code === 'host_unavailable') { $('dlNote').textContent = 'App ni tak dapat simpan fail. Buka Ultrav dalam browser atau di komputer.'; return; }
+    }
+  }
+  const a = document.createElement('a');
+  a.href = outUrl; a.download = outName;
+  document.body.append(a); a.click(); a.remove();
+});
+
+// ================= AKAUN & PRO =================
+const todayKey = () => new Date().toLocaleDateString('en-CA');
+function quotaUsed() { try { const q = JSON.parse(localStorage.getItem('ultrav.quota') || '{}'); return q.d === todayKey() ? q.n | 0 : 0; } catch { return 0; } }
+function quotaAdd() { try { localStorage.setItem('ultrav.quota', JSON.stringify({ d: todayKey(), n: quotaUsed() + 1 })); } catch {} renderQuota(); }
+
+function renderQuota() {
+  const el = $('quota');
+  if (isPro()) { el.hidden = true; return; }
+  const used = Math.min(quotaUsed(), CFG_FREE.perDay), left = CFG_FREE.perDay - used;
+  el.hidden = false;
+  el.innerHTML = `<span>Percuma: <b></b></span><span class="meter"><i style="width:${(used / CFG_FREE.perDay * 100).toFixed(0)}%"></i></span><button class="link" type="button">Naik taraf PRO →</button>`;
+  el.querySelector('b').textContent = left > 0 ? `${left} lagi hari ini` : 'had hari ini habis';
+  el.querySelector('button').onclick = () => openPro();
+}
+
+// Pilihan yang dikunci untuk pelan percuma
+function isLocked(inp) {
+  if (isPro()) return false;
+  const v = +inp.value;
+  if (inp.name === 'res') return v > CFG_FREE.maxRes;
+  if (inp.name === 'fps') return v > CFG_FREE.maxFps;
+  if (inp.name === 'codec') return inp.value === 'hevc' && !CFG_FREE.hevc;
+  if (inp.name === 'smooth') return v > 0;
+  return false;
+}
+function enforceLocks() {
+  document.querySelectorAll('.chips input').forEach(inp => {
+    const lab = document.querySelector(`label[for=${inp.id}]`);
+    lab.classList.toggle('locked', isLocked(inp));
+    if (inp.checked && isLocked(inp)) {
+      const ok = [...document.querySelectorAll(`input[name=${inp.name}]`)].filter(x => !isLocked(x) && !x.disabled);
+      const pick = inp.name === 'res' ? ok.filter(x => +x.value <= CFG_FREE.maxRes).pop() : ok[0];
+      if (pick) pick.checked = true;
+    }
+  });
+  if (info) update();
+}
+document.querySelectorAll('.chips label').forEach(lab => lab.addEventListener('click', e => {
+  const inp = $(lab.htmlFor);
+  if (inp && isLocked(inp)) { e.preventDefault(); openPro('limit'); }
+}));
+
+// ---------- API (GAS) ----------
+const deviceId = (() => { try { let d = localStorage.getItem('ultrav.device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem('ultrav.device', d); } return d; } catch { return 'nostore-' + Date.now(); } })();
+const deviceName = (() => { const u = navigator.userAgent; const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Peranti'; const br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : ''; return (os + ' ' + br).trim(); })();
+
+async function api(action, data = {}) {
+  const res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, session, deviceId, deviceName, ...data }) });
+  const out = await res.json();
+  if (!out.ok) {
+    if (out.error === 'SESSION') { setUser(null, null); throw new Error('Sesi tamat. Sila log masuk semula.'); }
+    throw new Error(out.error || 'Ralat pelayan.');
+  }
+  return out;
+}
+
+function setUser(u, s) {
+  if (s !== undefined) session = s;
+  user = u;
+  try {
+    if (session) localStorage.setItem('ultrav.session', session); else localStorage.removeItem('ultrav.session');
+    if (user) localStorage.setItem('ultrav.user', JSON.stringify(user)); else localStorage.removeItem('ultrav.user');
+  } catch {}
+  renderAcct();
+  enforceLocks();
+  renderQuota();
+}
+
+async function refresh(showMsg) {
+  if (!session) return;
+  try { const out = await api('me'); setUser(out.user); if (showMsg) showMsg('Status dikemas kini.'); }
+  catch (e) { if (showMsg) showMsg(e.message); }
+}
+
+// ---------- Google Sign-In ----------
+let gisReady = null;
+function loadGis() {
+  if (gisReady) return gisReady;
+  gisReady = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => {
+      google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
+      res();
+    };
+    s.onerror = () => { gisReady = null; rej(new Error('Google Sign-In gagal dimuatkan.')); };
+    document.head.append(s);
+  });
+  return gisReady;
+}
+async function renderGoogleButton(el) {
+  el.replaceChildren();
+  try { await loadGis(); google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ms' }); }
+  catch (e) { $('loginMsg').textContent = e.message; }
+}
+async function onCredential(resp) {
+  $('loginMsg').textContent = 'Sedang log masuk…';
+  try {
+    const out = await api('login', { idToken: resp.credential });
+    setUser(out.user, out.session);
+    $('loginMsg').textContent = '';
+    if ($('dlgPro').open) proView();
+  } catch (e) { $('loginMsg').textContent = e.message; }
+}
+
+// ---------- Header akaun ----------
+function avatar(u, cls) {
+  if (u && u.picture && /^https:\/\//.test(u.picture)) { const i = document.createElement('img'); i.src = u.picture; i.alt = ''; i.referrerPolicy = 'no-referrer'; return i; }
+  const s = document.createElement('span'); s.className = cls || 'av'; s.textContent = ((u && u.name) || '?').trim().charAt(0).toUpperCase(); return s;
+}
+function renderAcct() {
+  const el = $('acct');
+  if (!ACC) { el.hidden = true; return; }
+  el.hidden = false; el.replaceChildren();
+  if (!user) {
+    const b = document.createElement('button'); b.className = 'btn ghost sm'; b.type = 'button'; b.textContent = 'Log masuk';
+    b.onclick = () => openPro(); el.append(b);
+    return;
+  }
+  const w = document.createElement('button'); w.className = 'who'; w.type = 'button';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (user.name || user.email).split(' ')[0];
+  const bd = document.createElement('span'); bd.className = 'badge' + (user.plan === 'PRO' ? ' pro' : ''); bd.textContent = user.plan === 'PRO' ? 'PRO' : 'FREE';
+  w.append(avatar(user), nm, bd);
+  w.onclick = openAcct;
+  el.append(w);
+}
+
+// ---------- Modal PRO ----------
+const perkList = () => [
+  'Video tanpa had sehari', 'Saiz fail tanpa had', 'Fail 2K & 4K untuk TikTok Studio', 'Smooth Motion AI (30→60fps)', 'Codec HEVC', `${CFG.MAX_DEVICES || 2} peranti`
+];
+function proView() {
+  const views = ['vLogin', 'vPay', 'vPending', 'vDone', 'vDevice'];
+  let v = 'vPay';
+  if (!user) v = 'vLogin';
+  else if (user.plan === 'PRO') v = 'vDone';
+  else if (user.deviceBlocked) v = 'vDevice';
+  else if (user.payment && user.payment.status === 'MENUNGGU') v = 'vPending';
+  views.forEach(x => $(x).hidden = x !== v);
+  $('proTitle').textContent = v === 'vDone' ? 'Ultrav PRO aktif' : 'Naik taraf ke Ultrav PRO';
+  if (v === 'vLogin') renderGoogleButton($('gBtnPro'));
+  if (v === 'vPay') {
+    $('payRef').textContent = user.ref || '';
+    $('payMsg').textContent = user.payment && user.payment.status === 'DITOLAK'
+      ? 'Bayaran sebelum ini ditolak: ' + (user.payment.adminNote || 'resit tidak dapat disahkan') + '. Sila hantar resit baru.' : '';
+  }
+  if (v === 'vPending') $('pendId').textContent = user.payment ? 'ID bayaran: ' + user.payment.id : '';
+  if (v === 'vDone') $('licTxt').textContent = user.license || '';
+}
+function openPro(reason) {
+  if (!ACC) return;
+  $('proWhy').textContent = reason === 'quota' ? `Had ${CFG_FREE.perDay} video sehari untuk pelan percuma dah habis. Naik taraf untuk guna tanpa had.`
+    : reason === 'size' ? `Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail. PRO tiada had saiz.`
+    : reason === 'limit' ? 'Pilihan ini untuk PRO sahaja: 2K/4K, Smooth Motion AI, fps tinggi dan HEVC.' : '';
+  proView();
+  if (!$('dlgPro').open) $('dlgPro').showModal();
+}
+
+// Statik dalam modal & seksyen harga
+function fillStatic() {
+  document.querySelectorAll('.pricetxt').forEach(e => e.textContent = CFG.PRICE || '');
+  document.querySelectorAll('.maxdev').forEach(e => e.textContent = CFG.MAX_DEVICES || 2);
+  $('perks').replaceChildren(...perkList().map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+  const bank = CFG.BANK || {};
+  $('bkName').textContent = bank.name || '-'; $('bkHolder').textContent = bank.holder || '-'; $('bkAcc').textContent = bank.account || '-';
+  const img = $('qrImg');
+  img.onerror = () => { img.hidden = true; $('qrMiss').hidden = false; };
+  img.src = CFG.QR_IMAGE || 'qr.png';
+  const sp = CFG.SUPPORT || {};
+  const st = [sp.whatsapp ? 'WhatsApp ' + sp.whatsapp : '', sp.email || ''].filter(Boolean).join(' · ');
+  $('supportTxt').textContent = st ? 'Ada masalah? Hubungi ' + st : '';
+  document.querySelectorAll('.supportTxt2').forEach(e => e.textContent = st ? 'Hubungi ' + st : '');
+  const resLabel = r => ({ 720: '720p', 1080: '1080p', 1440: '2K', 2160: '4K' }[r] || r + 'p');
+  const li = arr => arr.map(t => { const l = document.createElement('li'); l.textContent = t; return l; });
+  $('freeList').replaceChildren(...li([`${CFG_FREE.perDay} video sehari`, `Fail sampai ${CFG_FREE.maxMB}MB`, `Sampai ${resLabel(CFG_FREE.maxRes)}`, `Sampai ${CFG_FREE.maxFps}fps`, CFG_FREE.hevc ? 'H.264 & HEVC' : 'H.264']));
+  $('dropSmall').textContent = `MP4, MOV, WebM · percuma sampai ${CFG_FREE.maxMB}MB · PRO tanpa had`;
+  $('proList').replaceChildren(...li(perkList()));
+  const amt = $('proAmt'); amt.firstChild ? amt.insertBefore(document.createTextNode(CFG.PRICE || ''), amt.firstChild) : amt.append(CFG.PRICE || '');
+  amt.querySelector('small').textContent = CFG.PRICE_NOTE || '';
+}
+
+// Tab QR / bank
+let payMethod = 'QR';
+function setTab(m) {
+  payMethod = m;
+  $('tabQr').setAttribute('aria-selected', m === 'QR'); $('tabBank').setAttribute('aria-selected', m === 'BANK');
+  $('paneQr').hidden = m !== 'QR'; $('paneBank').hidden = m !== 'BANK';
+}
+$('tabQr').onclick = () => setTab('QR');
+$('tabBank').onclick = () => setTab('BANK');
+
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const t = $(b.dataset.copy).textContent.replace(/\s/g, '');
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Disalin'; } catch { b.textContent = 'Salin manual'; }
+  setTimeout(() => b.textContent = 'Salin', 1500);
+}));
+
+// Resit
+let rcpt = null;
+$('rcptIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  $('payMsg').textContent = '';
+  if (!f) return;
+  try { rcpt = await prepReceipt(f); $('rcptName').textContent = `${f.name} · ${fmtBytes(rcpt.size)}`; $('btnSend').disabled = false; }
+  catch (err) { rcpt = null; $('btnSend').disabled = true; $('payMsg').textContent = err.message; }
+});
+async function prepReceipt(f) {
+  const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  if (f.type === 'application/pdf') {
+    if (f.size > 7.5e6) throw new Error('PDF terlalu besar (maksimum 7MB).');
+    return { mime: 'application/pdf', name: f.name, data: await toB64(f), size: f.size };
+  }
+  if (!/^image\//.test(f.type)) throw new Error('Resit mesti gambar atau PDF.');
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  return { mime: 'image/jpeg', name: f.name.replace(/\.[^.]+$/, '') + '.jpg', data: await toB64(blob), size: blob.size };
+}
+$('btnSend').addEventListener('click', async () => {
+  if (!rcpt) return;
+  const b = $('btnSend'); b.disabled = true; b.textContent = 'Menghantar…'; $('payMsg').textContent = '';
+  try {
+    const out = await api('pay', { method: payMethod, note: $('rcptNote').value, file: { mime: rcpt.mime, name: rcpt.name, data: rcpt.data } });
+    rcpt = null; $('rcptName').textContent = 'Pilih tangkapan skrin atau PDF resit'; $('rcptNote').value = '';
+    setUser(out.user); proView();
+  } catch (e) { $('payMsg').textContent = e.message; b.disabled = false; }
+  b.textContent = 'Hantar resit';
+});
+
+// ---------- Modal akaun ----------
+function openAcct() {
+  if (!user) return openPro();
+  $('acAv').replaceChildren(avatar(user));
+  $('acName').textContent = user.name || '';
+  $('acEmail').textContent = user.email || '';
+  $('acPlan').textContent = user.plan === 'PRO' ? 'PRO' : (user.deviceBlocked ? 'PRO (had peranti penuh)' : 'Percuma');
+  $('acLicRow').hidden = !user.license; $('acLic').textContent = user.license || '';
+  $('acDev').textContent = `${Math.min(user.deviceCount || 0, user.maxDevices || 2)} / ${user.maxDevices || 2}`;
+  const st = { MENUNGGU: 'Sedang disemak', LULUS: 'Disahkan', DITOLAK: 'Ditolak' };
+  $('acPayRow').hidden = !user.payment; $('acPay').textContent = user.payment ? (st[user.payment.status] || user.payment.status) : '';
+  $('acUpgrade').hidden = user.plan === 'PRO';
+  $('acMsg').textContent = '';
+  if (!$('dlgAcct').open) $('dlgAcct').showModal();
+}
+$('acUpgrade').onclick = () => { $('dlgAcct').close(); openPro(); };
+$('acLogout').onclick = async () => {
+  try { await api('logout'); } catch {}
+  try { google.accounts.id.disableAutoSelect(); } catch {}
+  setUser(null, null); $('dlgAcct').close();
+};
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', async () => {
+  const dlg = b.closest('dialog'); b.disabled = true; const t = b.textContent; b.textContent = 'Menyemak…';
+  await refresh(m => { if (dlg.id === 'dlgAcct') $('acMsg').textContent = m; });
+  b.disabled = false; b.textContent = t;
+  if (dlg.id === 'dlgAcct') openAcct(); else proView();
+}));
+
+$('btnBuy').onclick = () => openPro();
+$('btnTryFree').onclick = () => $('tool').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+if (ACC) {
+  $('harga').hidden = false;
+  fillStatic();
+  renderAcct();
+  enforceLocks();
+  if (session) refresh();
+}
+
+if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+boot();
+}
+</script>
+</body>
+</html>
