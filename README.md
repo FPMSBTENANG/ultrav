@@ -31,3 +31,12 @@ Ikut **SETUP.md** untuk hidupkan sistem akaun dan lesen PRO. Tanpa setup itu, ap
 - AI dikira pada 720p (mod Pantas) atau 1080p (mod Terbaik), kemudian bingkai AI dibesarkan ke saiz output. Bingkai asal kekal resolusi penuh. Output dihadkan pada 120fps.
 - Kali pertama, pengguna akan muat turun lebih kurang 50MB (model + enjin). Selepas itu, fail disimpan dalam cache browser.
 - Tukar babak dikesan secara automatik. Pada babak yang bertukar, bingkai diulang supaya tiada bayang dua babak bercampur.
+
+## Mod Salin (tanpa encode)
+- Video H.264/HEVC disalin terus ke fail MP4 baru tanpa decode atau encode. Bitstream video kekal sama 100%, termasuk HDR (HLG/HDR10) dan 120fps asli. Prosesnya siap dalam sesaat.
+- Dolby Vision (iPhone) kekal sebagai HDR dalam format HLG/HDR10, kerana metadata khas Dolby Vision tidak disalin.
+- Mod Encode untuk video HDR menukar warna ke SDR melalui canvas supaya warna tak pudar.
+
+## Enjin AI
+- GPU dengan `shader-f16` → `models/rife46-fp16.onnx` (10.7MB, lebih laju). Kalau tak disokong, atau ujian pemanasan gagal → `rife46.onnx` (FP32). Tiada WebGPU → CPU (WASM).
+- Mod AI: Kilat (960p), Pantas (1280p, default), Terbaik (1920p).

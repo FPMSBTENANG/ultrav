@@ -11,6 +11,7 @@ const CACHE = 'ultrav-ai-v1';
 let ort = null;
 const sessions = {};      // model url -> InferenceSession
 let backend = null;       // 'webgpu' | 'wasm'
+let gpuF16 = false;       // GPU sokong shader-f16?
 
 /** Pilih backend terbaik yang ada. */
 async function pickBackend() {
@@ -20,7 +21,7 @@ async function pickBackend() {
     if (navigator.gpu) {
       const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
       const fallback = ad && (ad.isFallbackAdapter || (ad.info && ad.info.isFallbackAdapter));
-      if (ad && !fallback) backend = 'webgpu';
+      if (ad && !fallback) { backend = 'webgpu'; gpuF16 = ad.features.has('shader-f16'); }
     }
   } catch { /* kekal wasm */ }
   return backend;
@@ -71,11 +72,23 @@ async function fetchCached(url, onBytes) {
   return buf.buffer;
 }
 
+/** Ujian pemanasan: kompil shader GPU & pastikan output sah (tiada NaN). */
+async function warmup(session) {
+  const H = 64, W = 64, n = H * W, a = new Float32Array(3 * n), b = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) { const x = i % W, y = (i / W) | 0; a[i] = x / W; a[n + i] = y / H; a[2 * n + i] = 0.5; b[i] = ((x + 3) % W) / W; b[n + i] = y / H; b[2 * n + i] = 0.5; }
+  const r = await session.run({ img0: new ort.Tensor('float32', a, [1, 3, H, W]), img1: new ort.Tensor('float32', b, [1, 3, H, W]), timestep: new ort.Tensor('float32', new Float32Array([0.5]), [1]) });
+  const o = r.out.data; let ok = true, sum = 0;
+  for (let i = 0; i < o.length; i += 7) { if (!Number.isFinite(o[i])) { ok = false; break; } sum += o[i]; }
+  if (ok && Math.abs(sum) < 1e-6) ok = false;          // output kosong = rosak
+  return ok;
+}
+
 /**
- * Sediakan enjin. modelUrl: fail .onnx. onStatus(text) untuk paparan.
- * Pulangkan { backend }.
+ * Sediakan enjin. base: folder model (URL penuh berakhir '/'). onStatus(text) untuk paparan.
+ * GPU dengan shader-f16 → model FP16 (separuh saiz, lebih laju). Gagal → FP32.
+ * Pulangkan { backend, modelUrl, fp16 }.
  */
-export async function prepare(modelUrl, onStatus = () => {}) {
+export async function prepare(base, onStatus = () => {}) {
   const be = await pickBackend();
   if (!ort) {
     onStatus('Memuatkan enjin AI…');
@@ -84,18 +97,24 @@ export async function prepare(modelUrl, onStatus = () => {}) {
     ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 4) : 1;
     ort.env.logLevel = 'error';
   }
-  if (!sessions[modelUrl]) {
-    const buf = await fetchCached(modelUrl, (g, t) => onStatus(`Memuat turun model AI… ${t ? Math.round(g / t * 100) + '%' : (g / 1e6).toFixed(0) + 'MB'}`));
-    onStatus(be === 'webgpu' ? 'Menyediakan GPU…' : 'Menyediakan enjin CPU…');
+  const cands = [];
+  if (be === 'webgpu' && gpuF16) cands.push({ file: 'rife46-fp16.onnx', ep: 'webgpu', fp16: true });
+  if (be === 'webgpu') cands.push({ file: 'rife46.onnx', ep: 'webgpu', fp16: false });
+  cands.push({ file: 'rife46.onnx', ep: 'wasm', fp16: false });
+  let lastErr = null;
+  for (const c of cands) {
+    const url = base + c.file, key = url + '|' + c.ep;
+    if (sessions[key]) { backend = c.ep; return { backend, modelUrl: key, fp16: c.fp16 }; }
     try {
-      sessions[modelUrl] = await ort.InferenceSession.create(buf, { executionProviders: [be], graphOptimizationLevel: 'all' });
-    } catch (e) {
-      if (be !== 'webgpu') throw e;
-      backend = 'wasm';
-      sessions[modelUrl] = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    }
+      const buf = await fetchCached(url, (g, t) => onStatus(`Memuat turun model AI… ${t ? Math.round(g / t * 100) + '%' : (g / 1e6).toFixed(0) + 'MB'}`));
+      onStatus(c.ep === 'webgpu' ? `Menyediakan GPU${c.fp16 ? ' (FP16)' : ''}…` : 'Menyediakan enjin CPU…');
+      const s = await ort.InferenceSession.create(buf, { executionProviders: [c.ep], graphOptimizationLevel: 'all' });
+      if (!(await warmup(s))) { try { s.release(); } catch {} throw new Error('Ujian model gagal'); }
+      sessions[key] = s; backend = c.ep;
+      return { backend, modelUrl: key, fp16: c.fp16 };
+    } catch (e) { lastErr = e; console.warn('Model', c.file, c.ep, 'gagal:', e); }
   }
-  return { backend };
+  throw lastErr || new Error('Enjin AI tak dapat dimulakan.');
 }
 
 /**
@@ -105,7 +124,7 @@ export async function prepare(modelUrl, onStatus = () => {}) {
  * AI dikira pada resolusi kecil (computeMax) dan bingkai AI dibesarkan ke saiz output.
  * Bingkai asal kekal resolusi penuh.
  */
-export function createInterpolator({ MB, modelUrl, factor, width: OW, height: OH, computeMax = 1280, pad = 32, onFrame }) {
+export function createInterpolator({ MB, modelUrl, factor, width: OW, height: OH, computeMax = 1280, pad = 32, sdrReal = false, onFrame }) {
   const session = sessions[modelUrl];
   if (!session) throw new Error('Enjin AI belum disediakan.');
   const k = Math.min(1, computeMax / Math.max(OW, OH));
@@ -118,7 +137,7 @@ export function createInterpolator({ MB, modelUrl, factor, width: OW, height: OH
   ctx.imageSmoothingQuality = 'high';
   const small = scaled ? new OffscreenCanvas(W, H) : null;
   const sctx = small && small.getContext('2d');
-  const big = scaled ? new OffscreenCanvas(OW, OH) : null;
+  const big = (scaled || sdrReal) ? new OffscreenCanvas(OW, OH) : null;
   const bctx = big && big.getContext('2d');
   if (bctx) bctx.imageSmoothingQuality = 'high';
   let prev = null;            // { tensor, small, t, d, sample }
@@ -189,8 +208,14 @@ export function createInterpolator({ MB, modelUrl, factor, width: OW, height: OH
       }
       prev.sample.close();
     }
-    const real = sample.clone();
-    real.setDuration(cur.d / factor);
+    let real;
+    if (sdrReal) {                     // HDR: tukar bingkai asal ke SDR melalui canvas
+      bctx.drawImage(sample.toCanvasImageSource(), 0, 0, OW, OH);
+      real = new MB.VideoSample(big, { timestamp: cur.t, duration: cur.d / factor });
+    } else {
+      real = sample.clone();
+      real.setDuration(cur.d / factor);
+    }
     outFrames.push(real);
 
     cur.sample = sample.clone();

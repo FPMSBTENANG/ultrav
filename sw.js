@@ -1,5 +1,5 @@
 // Ultrav service worker: app shell + cache engine/fonts for offline use
-const VERSION = 'ultrav-v3';
+const VERSION = 'ultrav-v4';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

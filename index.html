@@ -125,6 +125,7 @@ button,input,select{font:inherit;color:inherit}
 .cmp div.after{border-color:#ff2b3d80}
 .chips label.locked{opacity:.55}
 .chips label.locked::after{content:"PRO";margin-left:8px;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:5px;padding:2px 5px;background:linear-gradient(180deg,#ff4252,#c8102e);color:#fff}
+.opts.copy .opt.enc{display:none}
 .quota{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
 .quota .meter{flex:1 1 120px;height:6px;border-radius:99px;background:#0e0f15;border:1px solid var(--line);overflow:hidden}
 .quota .meter i{display:block;height:100%;background:var(--red)}
@@ -155,7 +156,13 @@ button,input,select{font:inherit;color:inherit}
       </div>
 
       <div class="opts">
-        <div class="opt"><label class="t">Resolusi</label>
+        <div class="opt"><label class="t">Mod</label>
+          <div class="chips" id="cMode">
+            <input type="radio" name="mode" id="mCopy" value="copy" checked><label for="mCopy">Salin pantas<small>tanpa encode · HDR kekal</small></label>
+            <input type="radio" name="mode" id="mEnc" value="enc"><label for="mEnc">Encode<small>ubah resolusi / fps</small></label>
+          </div>
+        </div>
+        <div class="opt enc"><label class="t">Resolusi</label>
           <div class="chips" id="cRes">
             <input type="radio" name="res" id="r720" value="720"><label for="r720">720p</label>
             <input type="radio" name="res" id="r1080" value="1080" checked><label for="r1080">1080p<small>disyorkan</small></label>
@@ -163,14 +170,14 @@ button,input,select{font:inherit;color:inherit}
             <input type="radio" name="res" id="r2160" value="2160"><label for="r2160">4K</label>
           </div>
         </div>
-        <div class="opt"><label class="t">Bingkai</label>
+        <div class="opt enc"><label class="t">Bingkai</label>
           <div class="chips" id="cFit">
             <input type="radio" name="fit" id="fAsal" value="asal" checked><label for="fAsal">Ikut asal</label>
             <input type="radio" name="fit" id="fCover" value="cover"><label for="fCover">9:16 penuh<small>crop</small></label>
             <input type="radio" name="fit" id="fContain" value="contain"><label for="fContain">9:16 muat<small>bar hitam</small></label>
           </div>
         </div>
-        <div class="opt"><label class="t">Frame rate</label>
+        <div class="opt enc"><label class="t">Frame rate</label>
           <div class="chips" id="cFps">
             <input type="radio" name="fps" id="pAsal" value="0" checked><label for="pAsal">Ikut asal</label>
             <input type="radio" name="fps" id="p30" value="30"><label for="p30">30fps</label>
@@ -178,27 +185,28 @@ button,input,select{font:inherit;color:inherit}
             <input type="radio" name="fps" id="p120" value="120"><label for="p120">120fps</label>
           </div>
         </div>
-        <div class="opt"><label class="t">Smooth Motion (AI · beta, lebih lambat)</label>
+        <div class="opt enc"><label class="t">Smooth Motion (AI · beta, lebih lambat)</label>
           <div class="chips" id="cSmooth">
             <input type="radio" name="smooth" id="s0" value="0" checked><label for="s0">Mati</label>
             <input type="radio" name="smooth" id="s2" value="60"><label for="s2">→ 60fps</label>
             <input type="radio" name="smooth" id="s4" value="120"><label for="s4">→ 120fps<small>paling licin</small></label>
           </div>
         </div>
-        <div class="opt" id="optAiq" hidden><label class="t">Mod AI</label>
+        <div class="opt enc" id="optAiq" hidden><label class="t">Mod AI</label>
           <div class="chips" id="cAiq">
+            <input type="radio" name="aiq" id="aqKilat" value="960"><label for="aqKilat">Kilat<small>paling laju</small></label>
             <input type="radio" name="aiq" id="aqFast" value="1280" checked><label for="aqFast">Pantas<small>disyorkan</small></label>
             <input type="radio" name="aiq" id="aqBest" value="1920"><label for="aqBest">Terbaik<small>lebih lambat</small></label>
           </div>
         </div>
-        <div class="opt"><label class="t">Kualiti</label>
+        <div class="opt enc"><label class="t">Kualiti</label>
           <div class="chips" id="cQ">
             <input type="radio" name="q" id="qHi" value="1"><label for="qHi">Tinggi</label>
             <input type="radio" name="q" id="qUl" value="1.6" checked><label for="qUl">Ultra</label>
             <input type="radio" name="q" id="qMx" value="2.6"><label for="qMx">Maksimum</label>
           </div>
         </div>
-        <div class="opt"><label class="t">Codec</label>
+        <div class="opt enc"><label class="t">Codec</label>
           <div class="chips" id="cCodec">
             <input type="radio" name="codec" id="kAvc" value="avc" checked><label for="kAvc">H.264<small>paling serasi</small></label>
             <input type="radio" name="codec" id="kHevc" value="hevc"><label for="kHevc">HEVC<small>fail lebih kecil</small></label>
@@ -455,7 +463,7 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY) || '{}');
   for (const [k, v] of Object.entries(s)) { const el = document.querySelector(`input[name=${k}][value="${v}"]`); if (el && !el.disabled) el.checked = true; }
 } catch {}
-const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify({res:val('res'),fit:val('fit'),fps:val('fps'),q:val('q'),codec:val('codec')})); } catch {} };
+const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify({mode:val('mode'),res:val('res'),fit:val('fit'),fps:val('fps'),q:val('q'),codec:val('codec'),aiq:val('aiq')})); } catch {} };
 
 async function boot() {
   try {
@@ -492,7 +500,9 @@ async function load(f) {
     const dur = await input.computeDuration();
     let fps = 0;
     try { const st = await vt.computePacketStats(120); fps = st.averagePacketRate; } catch {}
-    info = { w: vt.displayWidth, h: vt.displayHeight, fps, dur, vcodec: vt.codec, acodec: at ? at.codec : null, size: f.size };
+    let hdr = false; try { hdr = await vt.hasHighDynamicRange(); } catch {}
+    info = { w: vt.displayWidth, h: vt.displayHeight, fps, dur, vcodec: vt.codec, acodec: at ? at.codec : null, size: f.size, hdr,
+             copyable: ['avc', 'hevc'].includes(vt.codec) };
     input.dispose?.();
   } catch (e) {
     return fail('Format video ni tak dapat dibaca. Cuba MP4 atau MOV.');
@@ -503,6 +513,9 @@ async function load(f) {
   $('fName').textContent = f.name;
   const facts = [`${info.w}×${info.h}`, info.fps ? `${Math.round(info.fps)}fps` : null, fmtTime(info.dur), fmtBytes(info.size), codecName(info.vcodec)].filter(Boolean);
   $('fFacts').replaceChildren(...facts.map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+  if (info.hdr) { const h = document.createElement('span'); h.textContent = 'HDR'; h.style.cssText = 'color:#ffc46b;font-weight:700'; $('fFacts').append(h); }
+  $('mCopy').disabled = !info.copyable;
+  if (!info.copyable) $('mEnc').checked = true;
   if (info.fps >= 100) {                              // video 120fps asli: kekalkan, tak perlu AI
     const b = document.createElement('span'); b.textContent = '✓ 120fps asli'; b.style.cssText = 'color:#2bdc7a;font-weight:700';
     $('fFacts').append(b);
@@ -549,8 +562,32 @@ function plan() {
   return { W, H, fit: fit === 'asal' ? 'fill' : fit, fps: fpsOut, fpsShown: fps, br, codec, estSize, smooth, smoothReq: +val('smooth'), aiq: +val('aiq') };
 }
 
+const isCopy = () => !!info && info.copyable && val('mode') === 'copy';
+// Had pelan percuma untuk Mod Salin (video tak diubah, jadi tak boleh dikecilkan)
+function copyOverFree() {
+  if (isPro()) return '';
+  if (Math.min(info.w, info.h) > CFG_FREE.maxRes * 1.05) return `${Math.min(info.w, info.h)}p`;
+  if (info.fps > CFG_FREE.maxFps + 1) return `${Math.round(info.fps)}fps`;
+  return '';
+}
+
 function update() {
   if (!info) return;
+  const copy = isCopy();
+  document.querySelector('.opts').classList.toggle('copy', copy);
+  if (copy) {
+    const sum = $('sum'); sum.innerHTML = '';
+    [['Output', `${info.w}×${info.h}`], ['FPS', `${Math.round(info.fps || 0)}`], ['Codec', codecName(info.vcodec) + (info.hdr ? ' · HDR' : '')], ['Saiz', `~${fmtBytes(info.size)}`]]
+      .forEach(([k, v]) => { const s = document.createElement('span'); s.append(k + ' '); const b = document.createElement('b'); b.textContent = v; s.append(b); sum.append(s); });
+    const notes = [`Salin pantas: video disalin terus ke fail MP4 baru tanpa encode. Resolusi, fps, kualiti${info.hdr ? ' dan HDR' : ''} kekal sama macam asal, dan siap dalam beberapa saat.`];
+    if (info.hdr && info.vcodec === 'hevc') notes.push('Kalau ini video Dolby Vision (cth iPhone), ia kekal HDR dalam format HLG/HDR10.');
+    const over = copyOverFree();
+    if (over) notes.push(`Video ${over} perlukan PRO untuk disalin tanpa ubah. Pelan percuma: tukar ke Encode untuk simpan ${CFG_FREE.maxRes}p/${CFG_FREE.maxFps}fps.`);
+    if (!isPro() && file && file.size > CFG_FREE.maxMB * 1e6) notes.push(`Fail ni ${fmtBytes(file.size)}. Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail.`);
+    $('note').textContent = notes.join(' ');
+    renderQuota(); saveSettings();
+    return;
+  }
   const p = plan();
   const sum = $('sum');
   sum.innerHTML = '';
@@ -572,6 +609,8 @@ function update() {
   if (!isPro() && file && file.size > CFG_FREE.maxMB * 1e6) notes.push(`Fail ni ${fmtBytes(file.size)}. Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail.`);
   if (p.estSize > 1.5e9) notes.push('Fail output besar. Pastikan peranti kau ada RAM yang cukup, dan komputer lebih sesuai.');
   if (!isPro() && !+val('fps') && info.fps > CFG_FREE.maxFps + 1) notes.push(`Pelan percuma dihadkan ${CFG_FREE.maxFps}fps. PRO boleh sampai 120fps.`);
+  if (info.hdr) notes.push('Video HDR: Encode akan tukar ke SDR dengan warna disesuaikan secara automatik. Untuk kekalkan HDR, guna Salin pantas.');
+  if (!info.copyable) notes.push(`Codec ${codecName(info.vcodec)} tak sesuai untuk TikTok, jadi video perlu di-encode.`);
   $('note').textContent = notes.join(' ');
   renderQuota();
   saveSettings();
@@ -583,9 +622,57 @@ $('btnErrBack').addEventListener('click', () => show(MB ? 'stPick' : 'stLoading'
 $('btnAgain').addEventListener('click', () => { if (outUrl) URL.revokeObjectURL(outUrl); outUrl = ''; outBlob = null; $('outVid').removeAttribute('src'); show('stPick'); });
 
 $('btnGo').addEventListener('click', run);
+
+// ---- Mod Salin: salin paket video terus (tanpa decode/encode). Paling laju, kualiti & HDR kekal ----
+async function runCopy() {
+  $('rName').textContent = file.name;
+  delete $('rTarget').dataset.ai;
+  $('rTarget').textContent = `→ Salin pantas · ${info.w}×${info.h} · ${Math.round(info.fps || 0)}fps · ${codecName(info.vcodec)}${info.hdr ? ' · HDR' : ''}`;
+  $('barI').style.width = '0%'; $('pPct').textContent = '0%'; $('pEta').textContent = 'Menyalin…';
+  show('stRun');
+  try {
+    const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS });
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+    conv = await MB.Conversion.init({ input, output, video: {}, audio: { codec: 'aac' } });
+    if (!conv.isValid) return fail('Video ni tak dapat disalin. Tukar ke mod Encode.');
+    const audioLost = conv.discardedTracks.some(d => d.track.type === 'audio');
+    const t0 = performance.now();
+    conv.onProgress = pr => { const pct = Math.min(100, pr * 100); $('barI').style.width = pct.toFixed(1) + '%'; $('pPct').textContent = Math.floor(pct) + '%'; };
+    await conv.execute();
+    const secs = (performance.now() - t0) / 1000;
+    input.dispose?.(); conv = null;
+    outBlob = new Blob([output.target.buffer], { type: 'video/mp4' });
+    outName = 'ULTRAV_' + file.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 80) + '_asal.mp4';
+    if (outUrl) URL.revokeObjectURL(outUrl);
+    outUrl = URL.createObjectURL(outBlob);
+    $('outVid').src = outUrl;
+    $('cmpA').textContent = `${info.w}×${info.h} · ${info.fps ? Math.round(info.fps) + 'fps · ' : ''}${fmtBytes(info.size)}`;
+    $('cmpB').textContent = `${info.w}×${info.h} · ${Math.round(info.fps || 0)}fps${info.hdr ? ' · HDR' : ''} · ${fmtBytes(outBlob.size)} · siap dalam ${fmtTime(secs)}`;
+    $('dlNote').textContent = audioLost ? 'Audio tak dapat diproses dalam browser ni, jadi output tiada bunyi.' : '';
+    if (!isPro()) quotaAdd();
+    show('stDone');
+  } catch (e) {
+    conv = null;
+    if (e && e.name === 'ConversionCanceledError') { show('stSetup'); return; }
+    console.error(e);
+    fail('Salin gagal: ' + (e && e.message ? e.message : 'ralat tak diketahui') + '. Cuba mod Encode.');
+  }
+}
+
+// HDR → SDR: lukis bingkai ke canvas (browser tukar warna ke sRGB) supaya warna tak pudar selepas encode 8-bit
+function sdrProcess(W, H) {
+  const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  return sample => {
+    x.drawImage(sample.toCanvasImageSource(), 0, 0, W, H);
+    return new MB.VideoSample(c, { timestamp: sample.timestamp, duration: sample.duration });
+  };
+}
+
 async function run() {
   if (!isPro() && quotaUsed() >= CFG_FREE.perDay) return openPro('quota');
   if (!isPro() && file.size > CFG_FREE.maxMB * 1e6) return openPro('size');
+  if (isCopy()) { if (copyOverFree()) return openPro('limit'); return runCopy(); }
   enforceLocks();
   const p = plan();
   $('rName').textContent = file.name;
@@ -606,14 +693,15 @@ async function run() {
     // ---- Smooth Motion (AI) ----
     let aiLabel = ''; aiEta = null; delete $('pPct').dataset.shown;
     if (p.smooth) {
-      const base = (CFG.MODEL_BASE || 'models/').replace(/\/?$/, '/');
-      const modelUrl = new URL(base + 'rife46.onnx', location.href).href;   // AI dikira ≤1080p, jadi satu model cukup
+      const base = new URL((CFG.MODEL_BASE || 'models/').replace(/\/?$/, '/'), location.href).href;
+      let modelUrl;
       const setStat = t => $('pEta').textContent = t;
       let S;
       try {
         S = await import(new URL('smooth.js', location.href).href);
-        const r = await S.prepare(modelUrl, setStat);
-        aiLabel = r.backend === 'webgpu' ? 'AI · GPU' : 'AI · CPU (perlahan)';
+        const r = await S.prepare(base, setStat);
+        modelUrl = r.modelUrl;
+        aiLabel = r.backend === 'webgpu' ? `AI · GPU${r.fp16 ? ' · FP16' : ''}` : 'AI · CPU (perlahan)';
       } catch (e) {
         console.error(e);
         return fail('Enjin Smooth Motion gagal dimuatkan. ' + String(e.message || e).replace(/\.$/, '') + '. Pastikan folder models/ lengkap, kemudian cuba Chrome/Edge terkini.');
@@ -621,7 +709,7 @@ async function run() {
       let lastStat = 0;
       const totalAI = Math.max(1, Math.round(info.dur * (info.fps || 30)) * (p.smooth - 1));
       video.process = S.createInterpolator({
-        MB, modelUrl, factor: p.smooth, width: p.W, height: p.H, computeMax: p.aiq || 1280,
+        MB, modelUrl, factor: p.smooth, width: p.W, height: p.H, computeMax: p.aiq || 1280, sdrReal: info.hdr,
         onFrame: st => {
           const now = performance.now();
           if (now - lastStat > 500 && st.ai) {
@@ -637,6 +725,7 @@ async function run() {
       $('rTarget').textContent += ` · Smooth ${p.smooth}× (${aiLabel})`;
     }
 
+    if (info.hdr && !video.process) video.process = sdrProcess(p.W, p.H);
     conv = await MB.Conversion.init({ input, output, video, audio: { codec: 'aac' } });
     if (!conv.isValid) return fail('Video ni tak dapat diproses dengan tetapan ini. Cuba H.264 dengan resolusi 1080p.');
     const audioLost = conv.discardedTracks.some(d => d.track.type === 'audio');
