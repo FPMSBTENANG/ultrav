@@ -181,8 +181,14 @@ button,input,select{font:inherit;color:inherit}
         <div class="opt"><label class="t">Smooth Motion (AI)</label>
           <div class="chips" id="cSmooth">
             <input type="radio" name="smooth" id="s0" value="0" checked><label for="s0">Mati</label>
-            <input type="radio" name="smooth" id="s2" value="2"><label for="s2">2× licin<small>cth 30→60fps</small></label>
-            <input type="radio" name="smooth" id="s4" value="4"><label for="s4">4×<small>eksperimen</small></label>
+            <input type="radio" name="smooth" id="s2" value="60"><label for="s2">→ 60fps</label>
+            <input type="radio" name="smooth" id="s4" value="120"><label for="s4">→ 120fps<small>paling licin</small></label>
+          </div>
+        </div>
+        <div class="opt" id="optAiq" hidden><label class="t">Mod AI</label>
+          <div class="chips" id="cAiq">
+            <input type="radio" name="aiq" id="aqFast" value="1280" checked><label for="aqFast">Pantas<small>disyorkan</small></label>
+            <input type="radio" name="aiq" id="aqBest" value="1920"><label for="aqBest">Terbaik<small>lebih lambat</small></label>
           </div>
         </div>
         <div class="opt"><label class="t">Kualiti</label>
@@ -425,6 +431,7 @@ const $ = id => document.getElementById(id);
 const states = ['stLoading','stPick','stSetup','stRun','stDone','stErr'];
 const show = s => states.forEach(x => $(x).hidden = x !== s);
 
+let aiEta = null;
 let MB = null, file = null, info = null, conv = null, outBlob = null, outName = '', outUrl = '', thumbUrl = '';
 const dlPromise = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
 
@@ -507,7 +514,11 @@ function plan() {
     const k = S / Math.min(info.w, info.h);
     W = even(info.w * k); H = even(info.h * k);
   } else { W = S; H = even(S * 16 / 9); }
-  const smooth = +val('smooth');
+  // Smooth: pilihan ialah sasaran fps (60/120). Faktor = berapa kali ganda bingkai (cth 30→120 = 4×, 60→120 = 2×)
+  const srcFps = info.fps || 30;
+  const target = +val('smooth');
+  let smooth = target ? Math.round(target / srcFps) : 0;
+  if (smooth < 2) smooth = 0;
   let fpsOut = fpsSel || null;
   if (!isPro() && !fpsSel && info.fps > CFG_FREE.maxFps + 1) fpsOut = CFG_FREE.maxFps;
   if (smooth) fpsOut = null;                       // kadar bingkai ditentukan oleh AI
@@ -518,7 +529,7 @@ function plan() {
   br = Math.min(br, 80e6);
   br = Math.round(br / 1e5) * 1e5;
   const estSize = br / 8 * info.dur + 24000 * info.dur;
-  return { W, H, fit: fit === 'asal' ? 'fill' : fit, fps: fpsOut, fpsShown: fps, br, codec, estSize, smooth };
+  return { W, H, fit: fit === 'asal' ? 'fill' : fit, fps: fpsOut, fpsShown: fps, br, codec, estSize, smooth, smoothReq: +val('smooth'), aiq: +val('aiq') };
 }
 
 function update() {
@@ -530,9 +541,11 @@ function update() {
     .forEach(([k, v]) => { const s = document.createElement('span'); s.append(k + ' '); const b = document.createElement('b'); b.textContent = v; s.append(b); sum.append(s); });
   const notes = [];
   if (Math.min(info.w, info.h) < +val('res') * 0.95) notes.push(`Sumber cuma ${Math.min(info.w, info.h)}p. Upscale takkan tambah detail, tapi bitrate yang lebih tinggi masih membantu.`);
-  const sm = +val('smooth');
+  const smReq = +val('smooth'), sm = p.smooth;
+  $('optAiq').hidden = !smReq;
   document.querySelectorAll('#cFps label').forEach(l => l.style.opacity = sm ? '.4' : '');
-  if (sm) notes.push(`Smooth Motion: ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps. Bingkai baru dijana oleh AI, jadi proses lebih lama. Komputer dengan GPU sangat disyorkan. Kali pertama, enjin AI (~50MB) akan dimuat turun dan disimpan.${sm === 4 ? ' Mod 4× masih eksperimen: gerakan laju mungkin ada sedikit herotan.' : ''}`);
+  if (smReq && !sm) notes.push(`Sumber dah ${Math.round(info.fps)}fps, jadi tiada bingkai untuk ditambah bagi sasaran ${smReq}fps. Pilih sasaran yang lebih tinggi atau matikan Smooth Motion.`);
+  if (sm) notes.push(`Smooth Motion: ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps. Bingkai baru dijana oleh AI, jadi proses lebih lama. Mod Pantas kira gerakan pada 720p dan jauh lebih laju; mod Terbaik guna 1080p. Kali pertama, enjin AI (~50MB) akan dimuat turun dan disimpan.${sm >= 3 ? ` Untuk ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps, AI perlu jana ${sm - 1} bingkai bagi setiap bingkai asal, jadi masa proses lebih lama.` : ''}`);
   else if (+val('fps') && info.fps && +val('fps') > info.fps * 1.1) notes.push(`Sumber ${Math.round(info.fps)}fps. Kalau dinaikkan ke ${val('fps')}fps tanpa Smooth Motion, bingkai cuma diulang dan gerakan tak jadi lebih licin.`);
   if (+val('res') >= 1440) notes.push('Untuk 2K/4K, upload melalui TikTok Studio di komputer. Resolusi yang penonton nampak tetap ditentukan oleh TikTok.');
   if (!isPro() && file && file.size > CFG_FREE.maxMB * 1e6) notes.push(`Fail ni ${fmtBytes(file.size)}. Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail.`);
@@ -570,11 +583,10 @@ async function run() {
     if (p.fps) video.frameRate = p.fps;
 
     // ---- Smooth Motion (AI) ----
-    let aiLabel = '';
+    let aiLabel = ''; aiEta = null; delete $('pPct').dataset.shown;
     if (p.smooth) {
-      const big = Math.max(p.W, p.H) > 2000;                     // 2K/4K guna model separuh skala (lebih laju)
       const base = (CFG.MODEL_BASE || 'models/').replace(/\/?$/, '/');
-      const modelUrl = new URL(base + (big ? 'rife46-s05.onnx' : 'rife46.onnx'), location.href).href;
+      const modelUrl = new URL(base + 'rife46.onnx', location.href).href;   // AI dikira ≤1080p, jadi satu model cukup
       const setStat = t => $('pEta').textContent = t;
       let S;
       try {
@@ -583,12 +595,22 @@ async function run() {
         aiLabel = r.backend === 'webgpu' ? 'AI · GPU' : 'AI · CPU (perlahan)';
       } catch (e) {
         console.error(e);
-        return fail('Enjin Smooth Motion gagal dimuatkan: ' + (e.message || e) + '. Cuba Chrome/Edge terkini di komputer.');
+        return fail('Enjin Smooth Motion gagal dimuatkan. ' + String(e.message || e).replace(/\.$/, '') + '. Pastikan folder models/ lengkap, kemudian cuba Chrome/Edge terkini.');
       }
       let lastStat = 0;
+      const totalAI = Math.max(1, Math.round(info.dur * (info.fps || 30)) * (p.smooth - 1));
       video.process = S.createInterpolator({
-        MB, modelUrl, factor: p.smooth, width: p.W, height: p.H, pad: big ? 64 : 32,
-        onFrame: st => { const now = performance.now(); if (now - lastStat > 500 && st.ai) { lastStat = now; $('rTarget').dataset.ai = `${aiLabel} · ${Math.round(st.ms / st.ai)}ms/bingkai`; } }
+        MB, modelUrl, factor: p.smooth, width: p.W, height: p.H, computeMax: p.aiq || 1280,
+        onFrame: st => {
+          const now = performance.now();
+          if (now - lastStat > 500 && st.ai) {
+            lastStat = now;
+            const avg = st.ms / st.ai;
+            aiEta = Math.max(0, (totalAI - st.ai - st.cut) * avg / 1000);
+            $('rTarget').dataset.ai = `${aiLabel} · ${Math.round(avg)}ms/bingkai`;
+            if (st.ai >= 3 && !$('pPct').dataset.shown) { $('pPct').dataset.shown = 1; }
+          }
+        }
       });
       video.processedWidth = p.W; video.processedHeight = p.H;
       $('rTarget').textContent += ` · Smooth ${p.smooth}× (${aiLabel})`;
@@ -605,8 +627,8 @@ async function run() {
       $('pPct').textContent = Math.floor(pct) + '%';
       const el = (performance.now() - t0) / 1000;
       const extra = $('rTarget').dataset.ai ? ' · ' + $('rTarget').dataset.ai : '';
-      if (pr > 0.02) $('pEta').textContent = `Baki ~${fmtTime(el / pr * (1 - pr))}${extra}`;
-      else $('pEta').textContent = 'Memproses…' + extra;
+      const eta = aiEta != null ? aiEta : (pr > 0.02 ? el / pr * (1 - pr) : null);
+      $('pEta').textContent = (eta != null ? `Baki ~${fmtTime(eta)}` : 'Memproses…') + extra;
     };
     await conv.execute();
     const secs = (performance.now() - t0) / 1000;
@@ -778,7 +800,7 @@ function renderAcct() {
 
 // ---------- Modal PRO ----------
 const perkList = () => [
-  'Video tanpa had sehari', 'Saiz fail tanpa had', 'Fail 2K & 4K untuk TikTok Studio', 'Smooth Motion AI (30→60fps)', 'Codec HEVC', `${CFG.MAX_DEVICES || 2} peranti`
+  'Video tanpa had sehari', 'Saiz fail tanpa had', 'Fail 2K & 4K untuk TikTok Studio', 'Smooth Motion AI sampai 120fps', 'Codec HEVC', `${CFG.MAX_DEVICES || 2} peranti`
 ];
 function proView() {
   const views = ['vLogin', 'vPay', 'vPending', 'vDone', 'vDevice'];

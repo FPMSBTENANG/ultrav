@@ -27,6 +27,7 @@ Ikut **SETUP.md** untuk hidupkan sistem akaun dan lesen PRO. Tanpa setup itu, ap
 ## Smooth Motion AI (PRO)
 - Menjana bingkai baru di antara bingkai asal (30→60fps untuk 2×, 30→120fps untuk 4×) menggunakan model RIFE v4.6.
 - Berjalan dalam browser melalui onnxruntime-web: **WebGPU** (laju, perlukan GPU) atau WASM (perlahan, sebagai sandaran).
-- Model: `models/rife46.onnx` (untuk ≤1080p) dan `models/rife46-s05.onnx` (untuk 2K/4K). Kedua-dua fail ~21MB, masih bawah had upload web GitHub (25MB).
+- Model: `models/rife46.onnx` (21MB). Upload satu fail sahaja dalam satu commit di web GitHub. Versi yang dipecahkan (`.json` dan `.part1`–`.part3`) turut disertakan sebagai sandaran kalau upload ditolak.
+- AI dikira pada 720p (mod Pantas) atau 1080p (mod Terbaik), kemudian bingkai AI dibesarkan ke saiz output. Bingkai asal kekal resolusi penuh. Output dihadkan pada 120fps.
 - Kali pertama, pengguna akan muat turun lebih kurang 50MB (model + enjin). Selepas itu, fail disimpan dalam cache browser.
 - Tukar babak dikesan secara automatik. Pada babak yang bertukar, bingkai diulang supaya tiada bayang dua babak bercampur.

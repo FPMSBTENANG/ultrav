@@ -59,7 +59,7 @@ QR_IMAGE: 'qr.png',
 
 ## D. Deploy ke GitHub Pages
 
-1. Upload semua fail ke root repo (`index.html`, `config.js`, `smooth.js`, `sw.js`, `manifest.webmanifest`, ikon, `qr.png` dan **folder `models/`** yang mengandungi dua fail `.onnx`). Folder `gas/` tak perlu diupload, tapi tak salah kalau ada.
+1. Upload semua fail ke root repo (`index.html`, `config.js`, `smooth.js`, `sw.js`, `manifest.webmanifest`, ikon, `qr.png` dan **folder `models/`** dengan `rife46.onnx` (upload satu fail dalam satu commit)). Folder `gas/` tak perlu diupload, tapi tak salah kalau ada.
 2. Pergi ke **Settings → Pages → Deploy from a branch → `main` / root**.
 3. Buka `https://USERNAME.github.io/REPO/` dan uji log masuk.
 
