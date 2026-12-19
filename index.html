@@ -178,7 +178,7 @@ button,input,select{font:inherit;color:inherit}
             <input type="radio" name="fps" id="p120" value="120"><label for="p120">120fps</label>
           </div>
         </div>
-        <div class="opt"><label class="t">Smooth Motion (AI)</label>
+        <div class="opt"><label class="t">Smooth Motion (AI · beta, lebih lambat)</label>
           <div class="chips" id="cSmooth">
             <input type="radio" name="smooth" id="s0" value="0" checked><label for="s0">Mati</label>
             <input type="radio" name="smooth" id="s2" value="60"><label for="s2">→ 60fps</label>
@@ -268,7 +268,7 @@ button,input,select{font:inherit;color:inherit}
     <div><h3>Hidupkan upload kualiti tinggi</h3><p>Sebelum tekan Post, buka "More options" dan hidupkan "Allow high-quality uploads" (atau "Upload HD"). Upload guna Wi-Fi, dan matikan Data Saver bila menyemak hasil.</p></div>
     <div><h3>Jangan upscale berlebihan</h3><p>Video 720p yang dinaikkan ke 4K tak akan bertambah detail. Untuk sumber rendah, pilih 1080p dengan kualiti Maksimum.</p></div>
     <div><h3>2K & 4K melalui TikTok Studio</h3><p>TikTok Studio di komputer terima fail 2K dan 4K. Resolusi yang penonton nampak tetap ditentukan oleh TikTok mengikut peranti dan sambungan mereka.</p></div>
-    <div><h3>Guna Chrome atau Safari terkini</h3><p>Ultrav menggunakan encoder video terbina dalam browser. Video 4K panjang perlukan RAM yang banyak, jadi komputer lebih sesuai untuk fail besar.</p></div>
+    <div><h3>Nak 120fps? Rakam terus 120fps</h3><p>Kalau kamera phone kau ada mod rakaman 120fps (bukan slow-mo), guna mod tu. Ultrav akan kekalkan 120fps dengan laju tanpa AI. Smooth Motion (AI) cuma untuk video 30/60fps yang sedia ada.</p></div>
   </div>
 </div></section>
 
@@ -503,8 +503,25 @@ async function load(f) {
   $('fName').textContent = f.name;
   const facts = [`${info.w}×${info.h}`, info.fps ? `${Math.round(info.fps)}fps` : null, fmtTime(info.dur), fmtBytes(info.size), codecName(info.vcodec)].filter(Boolean);
   $('fFacts').replaceChildren(...facts.map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+  if (info.fps >= 100) {                              // video 120fps asli: kekalkan, tak perlu AI
+    const b = document.createElement('span'); b.textContent = '✓ 120fps asli'; b.style.cssText = 'color:#2bdc7a;font-weight:700';
+    $('fFacts').append(b);
+    $('pAsal').checked = true; $('s0').checked = true;
+  }
+  applySourceLimits();
   update();
   show('stSetup');
+}
+
+// FPS yang lebih tinggi daripada sumber cuma ulang bingkai, jadi pilihan itu dimatikan
+function applySourceLimits() {
+  if (!info) return;
+  const src = info.fps || 30;
+  ['p30', 'p60', 'p120'].forEach(id => {
+    const inp = $(id), over = +inp.value > src * 1.1;
+    inp.disabled = over;
+    if (over && inp.checked) $('pAsal').checked = true;
+  });
 }
 
 function plan() {
@@ -547,6 +564,10 @@ function update() {
   if (smReq && !sm) notes.push(`Sumber dah ${Math.round(info.fps)}fps, jadi tiada bingkai untuk ditambah bagi sasaran ${smReq}fps. Pilih sasaran yang lebih tinggi atau matikan Smooth Motion.`);
   if (sm) notes.push(`Smooth Motion: ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps. Bingkai baru dijana oleh AI, jadi proses lebih lama. Mod Pantas kira gerakan pada 720p dan jauh lebih laju; mod Terbaik guna 1080p. Kali pertama, enjin AI (~50MB) akan dimuat turun dan disimpan.${sm >= 3 ? ` Untuk ${Math.round(info.fps || 30)}→${Math.round(p.fpsShown)}fps, AI perlu jana ${sm - 1} bingkai bagi setiap bingkai asal, jadi masa proses lebih lama.` : ''}`);
   else if (+val('fps') && info.fps && +val('fps') > info.fps * 1.1) notes.push(`Sumber ${Math.round(info.fps)}fps. Kalau dinaikkan ke ${val('fps')}fps tanpa Smooth Motion, bingkai cuma diulang dan gerakan tak jadi lebih licin.`);
+  if (info.fps >= 100) notes.push(isPro() || info.fps <= CFG_FREE.maxFps + 1
+      ? `Video ${Math.round(info.fps)}fps asli dikesan. Ultrav kekalkan ${Math.round(Math.min(info.fps, 120))}fps tanpa AI, jadi prosesnya laju dan semua bingkai adalah bingkai sebenar.`
+      : `Video ${Math.round(info.fps)}fps asli dikesan. Pelan percuma simpan ${CFG_FREE.maxFps}fps; naik taraf PRO untuk kekalkan ${Math.round(Math.min(info.fps, 120))}fps asli.`);
+  else if (!sm && info.fps && info.fps < 100) notes.push(`Nak 120fps? Cara paling laju ialah rakam terus dalam mod 120fps di kamera (bukan slow-mo). Untuk video ${Math.round(info.fps)}fps, guna Smooth Motion (AI): lebih lambat, tapi gerakan jadi lebih licin.`);
   if (+val('res') >= 1440) notes.push('Untuk 2K/4K, upload melalui TikTok Studio di komputer. Resolusi yang penonton nampak tetap ditentukan oleh TikTok.');
   if (!isPro() && file && file.size > CFG_FREE.maxMB * 1e6) notes.push(`Fail ni ${fmtBytes(file.size)}. Pelan percuma terhad ${CFG_FREE.maxMB}MB setiap fail.`);
   if (p.estSize > 1.5e9) notes.push('Fail output besar. Pastikan peranti kau ada RAM yang cukup, dan komputer lebih sesuai.');
@@ -710,7 +731,7 @@ function enforceLocks() {
 }
 document.querySelectorAll('.chips label').forEach(lab => lab.addEventListener('click', e => {
   const inp = $(lab.htmlFor);
-  if (inp && isLocked(inp)) { e.preventDefault(); openPro('limit'); }
+  if (inp && !inp.disabled && isLocked(inp)) { e.preventDefault(); openPro('limit'); }
 }));
 
 // ---------- API (GAS) ----------
@@ -800,7 +821,7 @@ function renderAcct() {
 
 // ---------- Modal PRO ----------
 const perkList = () => [
-  'Video tanpa had sehari', 'Saiz fail tanpa had', 'Fail 2K & 4K untuk TikTok Studio', 'Smooth Motion AI sampai 120fps', 'Codec HEVC', `${CFG.MAX_DEVICES || 2} peranti`
+  'Video tanpa had sehari', 'Saiz fail tanpa had', 'Kekalkan video 120fps asli', 'Fail 2K & 4K untuk TikTok Studio', 'Smooth Motion AI (beta)', 'Codec HEVC', `${CFG.MAX_DEVICES || 2} peranti`
 ];
 function proView() {
   const views = ['vLogin', 'vPay', 'vPending', 'vDone', 'vDevice'];
