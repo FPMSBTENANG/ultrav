@@ -98,6 +98,15 @@ button,input,select{font:inherit;color:inherit}
 .file .name{font-weight:700;overflow-wrap:anywhere}
 .file .facts{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
 .file button{flex:none}
+.chk{margin:12px 0 4px;background:#0e0f15;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.chk h4{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
+.chk .r{display:flex;gap:10px;justify-content:space-between;padding:5px 0;border-top:1px solid #1c1e28}
+.chk .r:first-of-type{border-top:0}
+.chk .r b{font-weight:600;color:var(--mute)}
+.chk .r span{text-align:right}
+.chk .ok{color:#2bdc7a}.chk .mid{color:#ffc46b}.chk .bad{color:#ff6b78}
+.chk .v{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-weight:600}
+.chk .fine{color:var(--mute);font-size:12.5px;font-weight:500;margin-top:4px}
 .opts{display:grid;gap:16px;margin:18px 0}
 .opt label.t{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -154,6 +163,7 @@ button,input,select{font:inherit;color:inherit}
         </div>
         <button class="btn ghost" id="btnChange" type="button">Tukar</button>
       </div>
+      <div class="chk" id="chk"></div>
 
       <div class="opts">
         <div class="opt"><label class="t">Mod</label>
@@ -501,7 +511,7 @@ async function load(f) {
     let fps = 0;
     try { const st = await vt.computePacketStats(120); fps = st.averagePacketRate; } catch {}
     let hdr = false; try { hdr = await vt.hasHighDynamicRange(); } catch {}
-    info = { w: vt.displayWidth, h: vt.displayHeight, fps, dur, vcodec: vt.codec, acodec: at ? at.codec : null, size: f.size, hdr,
+    info = { w: vt.displayWidth, h: vt.displayHeight, fps, dur, vcodec: vt.codec, acodec: at ? at.codec : null, size: f.size, hdr, mbps: dur > 0 ? f.size * 8 / dur / 1e6 : 0,
              copyable: ['avc', 'hevc'].includes(vt.codec) };
     input.dispose?.();
   } catch (e) {
@@ -521,9 +531,50 @@ async function load(f) {
     $('fFacts').append(b);
     $('pAsal').checked = true; $('s0').checked = true;
   }
+  fileCheck();
   applySourceLimits();
   update();
   show('stSetup');
+}
+
+// Semakan fail: bacaan sifat fail sahaja, bukan ukuran ketajaman sebenar
+function fileCheck() {
+  const box = $('chk'); const short = Math.min(info.w, info.h), long = Math.max(info.w, info.h);
+  const rows = []; const issues = [];
+  const add = (k, lvl, txt) => rows.push([k, lvl, txt]);
+  if (info.vcodec === 'hevc') add('Codec', 'ok', 'HEVC ✓ fail kecil, kualiti baik');
+  else if (info.vcodec === 'avc') add('Codec', 'ok', 'H.264 ✓ paling serasi');
+  else { add('Codec', 'bad', `${codecName(info.vcodec)} · perlu Encode`); issues.push('codec perlu ditukar'); }
+  const res = short >= 2100 ? '4K' : short >= 1400 ? '2K' : short >= 1000 ? '1080p' : short >= 700 ? '720p' : `${short}p`;
+  if (short >= 1000) add('Resolusi', 'ok', `${info.w}×${info.h} (${res}) ✓`);
+  else { add('Resolusi', 'mid', `${info.w}×${info.h} (${res}) · rendah`); issues.push('resolusi rendah'); }
+  const fps = Math.round(info.fps || 0);
+  if (fps >= 50) add('FPS', 'ok', `${fps}fps ✓${fps >= 100 ? ' asli' : ''}`);
+  else if (fps >= 24) add('FPS', 'ok', `${fps}fps · biasa`);
+  else add('FPS', 'mid', `${fps || '?'}fps · rendah`);
+  const m = info.mbps || 0;
+  const hi = short >= 2100 ? 40 : short >= 1400 ? 25 : short >= 1000 ? 12 : 6, lo = hi / 2.5;
+  if (m >= hi) add('Bitrate', 'ok', `~${m.toFixed(1)} Mbps ✓ tinggi`);
+  else if (m >= lo) add('Bitrate', 'mid', `~${m.toFixed(1)} Mbps · sederhana`);
+  else { add('Bitrate', 'mid', `~${m.toFixed(1)} Mbps · rendah`); issues.push('bitrate rendah (mungkin dah dimampat, contoh lepas hantar WhatsApp)'); }
+  add('Audio', info.acodec ? 'ok' : 'mid', info.acodec ? `${codecName(info.acodec)} ✓` : 'tiada audio');
+  const ratio = long / short;
+  if (info.h > info.w && Math.abs(ratio - 16 / 9) < 0.03) add('Bentuk', 'ok', '9:16 ✓ penuh skrin');
+  else add('Bentuk', 'mid', info.h > info.w ? `${info.w}:${info.h} · bukan 9:16 tepat` : 'melintang · TikTok akan letak bar');
+  add('HDR', 'ok', info.hdr ? 'Ya ✓ kekal dalam Salin pantas' : 'Tidak (SDR)');
+  const frag = document.createDocumentFragment();
+  const h = document.createElement('h4'); h.textContent = 'Semakan fail'; frag.append(h);
+  for (const [k, lvl, txt] of rows) {
+    const r = document.createElement('div'); r.className = 'r';
+    const a = document.createElement('b'); a.textContent = k;
+    const b = document.createElement('span'); b.className = lvl; b.textContent = txt;
+    r.append(a, b); frag.append(r);
+  }
+  const v = document.createElement('div'); v.className = 'v ' + (issues.length ? 'mid' : 'ok');
+  v.textContent = issues.length ? `Perhatian: ${issues.join('; ')}.` : (info.copyable ? 'Fail nampak sedia untuk upload. Guna Salin pantas.' : 'Fail perlu Encode dahulu.');
+  const f = document.createElement('div'); f.className = 'fine';
+  f.textContent = 'Ini bacaan sifat fail, bukan skor ketajaman. TikTok tetap encode semula setiap upload dan tak jamin resolusi tontonan.';
+  frag.append(v, f); box.replaceChildren(frag);
 }
 
 // FPS yang lebih tinggi daripada sumber cuma ulang bingkai, jadi pilihan itu dimatikan
